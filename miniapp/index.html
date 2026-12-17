@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0f1f">
+<title>Self-Bot Control Center</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>try{var _t=localStorage.getItem('sb_theme')||'auto';var _tg=window.Telegram&&Telegram.WebApp;var _s=_tg&&_tg.colorScheme?_tg.colorScheme:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',_t==='auto'?_s:_t)}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0f1f; --bg2:#0e1428; --card:#131b33; --card2:#1a2442; --text:#e8ecff; --hint:#8e9ac0;
+  --accent:#7b6cff; --accent2:#4f8dff; --accent-text:#fff;
+  --grad:linear-gradient(135deg,#4f8dff 0%,#7b6cff 55%,#a35bff 100%);
+  --ok:#2fd29b; --bad:#ff5d73; --warn:#ffb84d; --star:#ffc548;
+  --line:rgba(150,165,215,.16); --shadow:0 8px 28px rgba(2,6,23,.45); --glow:0 6px 22px rgba(123,108,255,.28);
+  --r:16px; --sbw:248px; --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f3f5fb; --bg2:#eceff8; --card:#ffffff; --card2:#f1f3fb; --text:#141a38; --hint:#5f6a8c;
+  --accent:#5b4bff; --accent2:#2f6bff; --accent-text:#fff;
+  --ok:#0fa874; --bad:#e23b55; --warn:#d98200; --star:#e0a100;
+  --line:rgba(40,55,110,.13); --shadow:0 8px 24px rgba(40,55,110,.12); --glow:0 6px 18px rgba(91,75,255,.22);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 "Vazirmatn",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---- shell ---- */
+.app{display:block;min-height:100vh;min-height:100dvh}
+.content{min-width:0;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:12;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat)) 14px 10px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+#hd{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+#hd h1{margin:0;font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hd p{margin:0;color:var(--hint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb{color:var(--hint);font-size:11.5px}
+#back{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:17px}
+.logo{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:var(--grad);box-shadow:var(--glow)}
+.acts{display:flex;gap:6px;flex:none}
+.iconbtn{position:relative;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:17px;display:grid;place-items:center;padding:0}
+.iconbtn:hover{background:var(--card2)}
+.iconbtn .pip{position:absolute;top:6px;inset-inline-end:6px;min-width:9px;height:9px;border-radius:99px;background:var(--bad);box-shadow:0 0 0 2px var(--bg)}
+#collapse{display:none}
+main{padding:14px 14px 8px;width:100%;max-width:940px;margin-inline:auto;flex:1}
+body{padding-bottom:calc(76px + var(--sab))}
+.netbar{padding:8px 14px;text-align:center;font-size:13px;background:var(--bad);color:#fff}
+.netbar.ok{background:var(--ok)}
+nav#nav{position:fixed;inset:auto 0 0 0;z-index:20;display:flex;gap:2px;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--sab))}
+nav#nav button{flex:1;border:0;background:none;color:var(--hint);font-size:11px;padding:6px 2px;display:grid;gap:1px;justify-items:center;cursor:pointer;border-radius:12px;transition:.18s}
+nav#nav button span{font-size:20px;line-height:1.1}
+nav#nav button.on{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 13%,transparent)}
+#side{display:none}
+.sb-brand{display:flex;gap:10px;align-items:center;padding:16px 14px 10px}
+.sb-brand b{font-size:15px}.sb-brand small{display:block;color:var(--hint);font-size:11px}
+.sb-grp{padding:10px 14px 4px;color:var(--hint);font-size:11px;letter-spacing:.3px}
+#side .sbi{display:flex;align-items:center;gap:10px;width:calc(100% - 16px);margin:1px 8px;padding:8px 10px;border:0;border-radius:11px;background:none;color:var(--text);cursor:pointer;text-align:start;font-size:14px}
+#side .sbi:hover{background:var(--card2)}
+#side .sbi.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+#side .sbi .e{width:22px;text-align:center}
+@media (min-width:900px){
+  body{padding-bottom:0}
+  nav#nav{display:none}
+  .app{display:grid;grid-template-columns:var(--sbw) minmax(0,1fr)}
+  .app.collapsed{grid-template-columns:68px minmax(0,1fr)}
+  #side{display:block;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--bg2);border-inline-end:1px solid var(--line)}
+  .app.collapsed .sb-brand div,.app.collapsed .sb-grp,.app.collapsed .sbi .tx{display:none}
+  .app.collapsed #side .sbi{justify-content:center;width:calc(100% - 16px)}
+  #collapse{display:grid}
+  main{padding:22px 28px 40px}
+  .composer{bottom:0!important}
+  .fab{bottom:28px!important}
+  .toast{bottom:28px!important}
+  .sheet-bg{align-items:center!important;justify-content:center}
+  .sheet{max-width:560px;border-radius:22px!important}
+}
+
+/* ---- components ---- */
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+@media (min-width:900px){.g3{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 10px;text-align:center;cursor:pointer;display:grid;gap:2px;justify-items:center;transition:transform .15s,border-color .15s,box-shadow .15s}
+.tile:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));box-shadow:var(--glow)}
+.tile:active,.row:active{transform:scale(.98)}
+.tile .ic{font-size:26px;line-height:1.2}.tile .n{font-size:22px;font-weight:800}.tile .l{font-size:12px;color:var(--hint)}
+.tile.warn .n{color:var(--bad)}
+.hero{border-radius:20px;padding:18px;color:#fff;background:var(--grad);margin-bottom:12px;box-shadow:var(--glow)}
+.hero .big{font-size:26px;font-weight:800;direction:ltr;text-align:right}.hero .sub{opacity:.92;font-size:13px}
+.sec{margin:18px 2px 8px;color:var(--hint);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.input,textarea.input,select.input{width:100%;padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:var(--card);outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+textarea.input{resize:vertical;min-height:84px}
+.btn{border:0;border-radius:12px;padding:10px 16px;background:var(--grad);color:var(--accent-text);font-weight:600;cursor:pointer;box-shadow:var(--glow);transition:filter .15s,transform .1s}
+.btn:hover{filter:brightness(1.07)}.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:var(--bad);color:#fff;box-shadow:none}.btn.sm{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;transition:.15s}
+.chip.on{background:var(--grad);border-color:transparent;color:var(--accent-text)}
+.row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:8px;transition:transform .12s,border-color .15s}
+.row .body{flex:1;min-width:0}.row .t{word-break:break-word}.row .s{font-size:12px;color:var(--hint)}
+.row .s.late{color:var(--bad)}
+.ib{flex:none;border:0;background:none;font-size:18px;color:var(--hint);padding:4px 6px;cursor:pointer}
+.check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--hint);background:none;display:grid;place-items:center;color:#fff;font-size:14px;cursor:pointer;padding:0}
+.check.done{background:var(--ok);border-color:var(--ok)}
+.done .t{text-decoration:line-through;opacity:.55}
+.empty{padding:34px 10px;text-align:center;color:var(--hint)}
+.empty .big{font-size:34px;display:block;margin-bottom:6px}
+.note{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--hint);font-size:13px}
+.note.err{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:6px}.frow{display:flex;gap:8px;align-items:center}.frow>*{min-width:0}.frow>.input{width:auto;flex:1}.frow>.btn,.frow>.chip{flex:none}
+.cmd{cursor:pointer;align-items:flex-start}
+.cmd code{direction:ltr;unicode-bidi:isolate;display:inline-block;font:600 14px ui-monospace,Menlo,Consolas,monospace;color:var(--accent);word-break:break-all}
+.cmd .args{direction:rtl;unicode-bidi:isolate;display:inline-block;margin-inline-start:8px;color:var(--hint);font-size:12.5px}
+.cmd .d{font-size:13.5px;opacity:.9}
+.star{color:var(--hint)}.star.on{color:var(--star)}
+.sw{flex:none;width:48px;height:28px;border-radius:999px;background:color-mix(in srgb,var(--hint) 35%,transparent);position:relative;border:0;cursor:pointer;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0005}
+.sw.on{background:var(--ok)}.sw.on::after{inset-inline-start:23px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent);flex:none}.dot.bad{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 20%,transparent)}
+.bar{height:7px;border-radius:99px;background:color-mix(in srgb,var(--hint) 25%,transparent);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:var(--grad);border-radius:99px;transition:width .4s}
+.bar.warn i{background:var(--warn)}.bar.bad i{background:var(--bad)}
+.chat{display:grid;gap:8px;padding-bottom:10px}
+.msg{max-width:86%;padding:9px 13px;border-radius:16px;white-space:pre-wrap;word-break:break-word}
+.msg.u{justify-self:start;background:var(--grad);color:var(--accent-text);border-end-start-radius:4px}
+.msg.a{justify-self:end;background:var(--card);border:1px solid var(--line);border-end-end-radius:4px}
+.msg.err{color:var(--bad)}
+.msg .mh{font-size:11px;opacity:.7;margin-bottom:2px}
+.composer{position:sticky;bottom:calc(70px + var(--sab));display:flex;gap:8px;padding:8px 0;background:var(--bg);align-items:flex-end}
+.composer textarea{flex:1;min-height:44px;max-height:120px;resize:none}
+.fab{position:fixed;inset-inline-start:18px;bottom:calc(90px + var(--sab));width:54px;height:54px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:26px;box-shadow:var(--glow);cursor:pointer;z-index:9}
+.toast{position:fixed;left:50%;bottom:calc(92px + var(--sab));transform:translate(-50%,20px);background:#0b1020ee;border:1px solid var(--line);backdrop-filter:blur(8px);color:#fff;padding:9px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:40;pointer-events:none;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sheet-bg{position:fixed;inset:0;background:rgba(3,6,18,.62);backdrop-filter:blur(3px);z-index:30;display:flex;align-items:flex-end;animation:fade .18s}
+.sheet{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--sab));display:grid;gap:10px;max-height:88vh;overflow:auto;box-shadow:var(--shadow);animation:up .22s}
+.sheet h3{margin:0;font-size:16px}
+@keyframes fade{from{opacity:0}}@keyframes up{from{transform:translateY(24px);opacity:.4}}
+.ltr{direction:ltr;text-align:left}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.out{direction:ltr;text-align:left;word-break:break-all;font:13px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+details.tool{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 14px;margin-bottom:10px}
+details.tool summary{padding:10px 0;font-weight:600;cursor:pointer;list-style:none}
+details.tool summary::-webkit-details-marker{display:none}
+details.tool[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details.tool .body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-bottom:12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.lbl{font-size:12.5px;color:var(--hint)}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--hint);animation:b 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-4px);opacity:.4}}
+/* skeleton */
+.sk{border-radius:14px;background:linear-gradient(90deg,var(--card) 25%,var(--card2) 37%,var(--card) 63%);background-size:400% 100%;animation:sk 1.3s infinite;height:58px;margin-bottom:8px}
+.sk.h{height:110px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+/* charts */
+.chart{direction:ltr;display:flex;align-items:flex-end;gap:4px;height:110px;padding-top:6px}
+.chart .b{flex:1;min-width:3px;border-radius:5px 5px 2px 2px;background:var(--grad);position:relative;min-height:2px}
+.chart .b:hover::after{content:attr(data-v);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:11px;white-space:nowrap}
+.cx{display:flex;justify-content:space-between;color:var(--hint);font-size:10.5px;margin-top:4px;direction:ltr}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.badge.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}.badge.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.flow .nd{flex:1;min-width:92px;padding:8px 10px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:12.5px}
+.flow .nd b{display:block;font-size:11px;color:var(--hint);font-weight:600}
+.flow .ar{align-self:center;color:var(--hint)}
+.log{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;word-break:break-word;padding:6px 10px;border-radius:10px;background:var(--card2);margin-bottom:5px}
+.log.ERROR,.log.CRITICAL{border-inline-start:3px solid var(--bad)}.log.WARNING{border-inline-start:3px solid var(--warn)}
+.msgrow{padding:8px 12px;border-radius:14px;margin-bottom:6px;max-width:92%;background:var(--card);border:1px solid var(--line);word-break:break-word;white-space:pre-wrap}
+.msgrow.me{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+.msgrow .mh{font-size:11px;color:var(--hint)}
+
+/* ---------- مارپله ---------- */
+.sn-wrap{max-width:440px;margin:10px auto 0}
+.sn-hud{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sn-pl{flex:1;min-width:70px;padding:6px 8px;border-radius:14px;background:var(--card);border:2px solid transparent;font-size:12px;display:flex;align-items:center;gap:6px;transition:.2s}
+.sn-pl.on{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent);transform:translateY(-1px)}
+.sn-pl i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.sn-pl b{font-size:13px}
+.sn-board{position:relative;width:100%;aspect-ratio:100/108;border-radius:18px;overflow:hidden;background:#1e293b;box-shadow:0 8px 30px rgba(0,0,0,.35);direction:ltr}
+.sn-board svg{position:absolute;inset:0;width:100%;height:100%}
+.sn-tok{position:absolute;width:5.6%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9 0,transparent 45%),var(--c);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);transform:translate(-50%,-50%);transition:left .2s ease,top .2s ease;z-index:3}
+.sn-tok.act{animation:snbounce .8s infinite}
+.sn-tok.jump{transition:left .75s cubic-bezier(.5,0,.3,1),top .75s cubic-bezier(.5,0,.3,1)}
+.sn-tok.hit{animation:snhit .5s}
+@keyframes snbounce{50%{transform:translate(-50%,-72%)}}
+@keyframes snhit{25%{transform:translate(-50%,-50%) scale(1.5)}60%{transform:translate(-50%,-50%) scale(.6)}}
+.sn-ctl{display:flex;align-items:center;gap:14px;margin-top:12px}
+.sn-die{width:74px;height:74px;border-radius:16px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;gap:2px;box-shadow:0 5px 0 #cbd5e1,0 8px 16px rgba(0,0,0,.35);flex:none;cursor:pointer}
+.sn-die span{border-radius:50%;margin:auto;width:13px;height:13px}
+.sn-die span.on{background:#0f172a}
+.sn-die.rolling{animation:snroll .35s linear infinite}
+@keyframes snroll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}
+.sn-msg{flex:1;font-size:14px;line-height:1.7;min-height:48px}
+.sn-roll{width:100%;margin-top:10px;font-size:16px;padding:14px}
+.sn-roll[disabled]{opacity:.5}
+.sn-win{position:fixed;inset:0;z-index:60;background:rgba(5,8,20,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+.sn-win .card{max-width:340px;width:100%;text-align:center;padding:24px}
+.sn-win .big{font-size:64px;line-height:1.2}
+.sn-cf{position:fixed;top:-12px;width:9px;height:14px;z-index:61;animation:sncf linear forwards;pointer-events:none}
+@keyframes sncf{to{transform:translateY(110vh) rotate(720deg);opacity:.8}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="side" aria-label="منوی اصلی"></aside>
+  <div class="content">
+    <div class="topbar">
+      <button class="iconbtn" id="collapse" aria-label="جمع‌کردن منو">☰</button>
+      <div id="hd"></div>
+      <div class="acts">
+        <button class="iconbtn" id="btn-search" aria-label="جستجو">🔎</button>
+        <button class="iconbtn" id="btn-bell" aria-label="اعلان‌ها">🔔</button>
+        <button class="iconbtn" id="btn-theme" aria-label="تغییر تم">🌗</button>
+      </div>
+    </div>
+    <div class="netbar" id="netbar" hidden></div>
+    <main id="view"></main>
+  </div>
+</div>
+<nav id="nav">
+  <button data-go="home"><span>🏠</span>خانه</button>
+  <button data-go="tasks"><span>✅</span>کارها</button>
+  <button data-go="chats"><span>💬</span>چت‌ها</button>
+  <button data-go="ai"><span>🧠</span>هوش مصنوعی</button>
+  <button data-go="more"><span>☰</span>بیشتر</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div id="sheet-host"></div>
+
+<script>
+(() => {
+'use strict';
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('bg_color'); } catch (e) {} }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+const fa = n => Number(n).toLocaleString('fa-IR');
+const faNG = n => Number(n).toLocaleString('fa-IR',{useGrouping:false});
+
+/* ================= API ================= */
+const ERR = {unauthorized:'این مینی‌اپ را فقط از داخل تلگرام و از چت ربات باز کن.',forbidden:'این مینی‌اپ فقط برای صاحب اکانت است.',time_in_past:'زمان باید در آینده باشد.',invalid_text:'متن نامعتبر است.',invalid_note:'نام یا متن یادداشت نامعتبر است.'};
+const SENSITIVE = [['DELETE',/^\/api\/backup\/\d+$/],['POST',/^\/api\/backup\/\d+\/restore$/],['DELETE',/^\/api\/plugins\/[^/]+$/],['DELETE',/^\/api\/chats\/-?\d+\/messages\/\d+$/],['DELETE',/^\/api\/automation\/\d+$/],['DELETE',/^\/api\/channelcopy\/\d+$/]];
+async function api(path, method = 'GET', body) {
+  let nonce = ''; if (SENSITIVE.some(([m, rx]) => m === method && rx.test(path))) { nonce = (await api('/api/nonce')).nonce; }
+  let r; try { r = await fetch(path, {method, headers: {'X-Init-Data': (tg && tg.initData) || '', ...(nonce ? {'X-Nonce': nonce} : {}), ...(body ? {'Content-Type':'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined}); } catch (e) { if (!navigator.onLine) netState(false); throw new Error('اتصال به سرور برقرار نشد.'); }
+  let data = null; try { data = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const code = (data && data.error) || '';
+    if (code.startsWith('ai_disabled')) throw new Error('هوش مصنوعی فعال نیست (متغیر AI_API_KEY ست نشده).');
+    if (code.startsWith('ai_error')) throw new Error('خطا از سرویس هوش مصنوعی: ' + code.slice(10));
+    if (data && data.detail) throw new Error(data.detail);
+    if (r.status === 429) throw new Error('درخواست‌ها زیاد است؛ چند ثانیه بعد دوباره امتحان کن.');
+    throw new Error(ERR[code] || ('خطا در ارتباط با سرور (' + r.status + ')'));
+  }
+  return data;
+}
+
+/* ================= ابزارهای عمومی ================= */
+let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800);}
+const haptic = k => { try { tg.HapticFeedback.notificationOccurred(k || 'success'); } catch (e) {} };
+async function copy(text, msg){try{await navigator.clipboard.writeText(text);}catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(_){}ta.remove();}haptic();toast(msg||'کپی شد ✓');}
+function confirmBox(msg){return new Promise(res=>{if(tg&&tg.showConfirm)tg.showConfirm(msg,ok=>res(!!ok));else res(window.confirm(msg));});}
+const guard = fn => async (...a) => { try { return await fn(...a); } catch (e) { haptic('error'); toast(e.message || 'خطا'); } };
+const locale = {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'};
+const fmtDT = iso => new Date(iso).toLocaleString('fa-IR', locale);
+function rel(iso){const m=Math.round((new Date(iso)-Date.now())/60000),a=Math.abs(m);const u=a<60?[a,'دقیقه']:a<1440?[Math.round(a/60),'ساعت']:[Math.round(a/1440),'روز'];return fa(u[0])+' '+u[1]+(m<0?' پیش':' دیگر');}
+const toLocalInput = d => new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+const toISO = v => v ? new Date(v).toISOString() : null;
+const loading = '<div class="sk h"></div><div class="sk"></div><div class="sk"></div>';
+const view = $('#view');
+
+/* ================= مسیریاب ================= */
+const PAGES = {
+  home:{t:'خانه',root:1}, tasks:{t:'کارها',root:1}, ai:{t:'دستیار هوشمند',root:1}, cmds:{t:'دستورات',root:1}, more:{t:'بیشتر',root:1},
+  notes:{t:'یادداشت‌ها'}, reminders:{t:'یادآورها'}, settings:{t:'تنظیمات'}, alerts:{t:'هشدار قیمت'}, stats:{t:'آمار'}, status:{t:'وضعیت سیستم'}, tools:{t:'ابزارک‌ها'},
+  autopost:{t:'ارسال خودکار'}, assistant:{t:'منشی'}, digest:{t:'خلاصه‌ی روزانه'}, style:{t:'فونت و ساعت'}, guard:{t:'محافظ گروه'}, tracker:{t:'ردیاب ویرایش/حذف'}, backup:{t:'پشتیبان‌گیری'}, send:{t:'ارسال پیام'}, recurring:{t:'کارهای تکرارشونده'}, memory:{t:'حافظه‌ی هوش مصنوعی'}, plugins:{t:'پلاگین‌ها'},
+};
+Object.assign(PAGES,{prices:{t:'قیمت لحظه‌ای'},chats:{t:'چت‌ها',root:1},chat:{t:'گفتگو',parent:'chats'},search:{t:'جستجوی سراسری'},automation:{t:'مرکز اتوماسیون'},monitor:{t:'پایش سیستم'},analytics:{t:'تحلیل و گزارش'},notifs:{t:'قوانین اعلان'},prefs:{t:'ظاهر و پیشرفته'},copych:{t:'کپی کانال'},fun:{t:'سرگرمی'}});
+for (const k of ['notes','reminders','recurring','send','assistant','autopost','digest','style','memory','guard','tracker','copych','fun','alerts','stats','status','tools','backup','plugins','settings']) if (PAGES[k] && !PAGES[k].parent) PAGES[k].parent = 'more';
+
+
+/* ================= پوسته: تم، سایدبار، اعلان، جستجو، آفلاین ================= */
+const NAV_GROUPS = [
+  ['اصلی', [['home','🏠'],['prices','💱'],['tasks','✅'],['notes','📝'],['reminders','🔔'],['ai','🧠'],['cmds','🧩']]],
+  ['تلگرام', [['chats','💬'],['search','🔎'],['send','✉️'],['recurring','🔁'],['autopost','📣'],['digest','🌙']]],
+  ['هوشمندسازی', [['memory','🧠'],['automation','⚡'],['assistant','🤖'],['style','🎨'],['alerts','💹']]],
+  ['گروه و کانال', [['guard','🛡'],['tracker','🕵️'],['copych','📦']]],
+  ['سرگرمی', [['fun','🎉']]],
+  ['سیستم', [['analytics','📈'],['monitor','🖥'],['status','🩺'],['notifs','📨'],['backup','💾'],['plugins','🧩'],['settings','⚙️'],['prefs','🎛'],['tools','🧰']]],
+];
+const THEME_ICON = {auto:'🌗', light:'☀️', dark:'🌙'};
+const themePref = () => { try { return localStorage.getItem('sb_theme') || 'auto'; } catch (e) { return 'auto'; } };
+function applyTheme(pref){
+  const sys = tg && tg.colorScheme ? tg.colorScheme : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  const eff = pref === 'auto' ? sys : pref;
+  document.documentElement.setAttribute('data-theme', eff);
+  const bg = eff === 'light' ? '#f3f5fb' : '#0a0f1f';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = bg;
+  if (tg) { try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); tg.setBottomBarColor && tg.setBottomBarColor(bg); } catch (e) {} }
+  const b = $('#btn-theme'); if (b) b.textContent = THEME_ICON[pref];
+}
+function setTheme(pref){ try { localStorage.setItem('sb_theme', pref); } catch (e) {} applyTheme(pref); }
+function cycleTheme(){ const n = {auto:'light', light:'dark', dark:'auto'}[themePref()]; setTheme(n); toast({auto:'تم: خودکار (مطابق سیستم)', light:'تم: روشن', dark:'تم: تیره'}[n]); }
+try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => themePref()==='auto' && applyTheme('auto')); } catch (e) {}
+if (tg) { try { tg.onEvent('themeChanged', () => themePref()==='auto' && applyTheme('auto')); } catch (e) {} }
+
+function buildSidebar(){
+  $('#side').innerHTML = `<div class="sb-brand"><div class="logo">🤖</div><div><b>Self-Bot</b><small>مرکز کنترل</small></div></div>` +
+    NAV_GROUPS.map(([g, items]) => `<div class="sb-grp">${g}</div>` + items.map(([k, e]) =>
+      `<button class="sbi" data-go="${k}" title="${esc(PAGES[k].t)}"><span class="e">${e}</span><span class="tx">${esc(PAGES[k].t)}</span></button>`).join('')).join('');
+}
+function markNav(p){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.go === (PAGES[p].root ? p : 'more')));
+  document.querySelectorAll('#side .sbi').forEach(b => b.classList.toggle('on', b.dataset.go === p));
+}
+
+/* آفلاین / اتصال مجدد */
+const netbar = $('#netbar');
+function netState(online){
+  netbar.hidden = false; netbar.className = 'netbar' + (online ? ' ok' : '');
+  netbar.textContent = online ? 'اتصال برقرار شد ✓' : 'اتصال اینترنت قطع است؛ پس از وصل‌شدن خودکار ادامه می‌دهیم…';
+  if (online) { setTimeout(() => { netbar.hidden = true; }, 1800); try { LOADERS[cur](); } catch (e) {} }
+}
+window.addEventListener('offline', () => netState(false));
+window.addEventListener('online', () => netState(true));
+
+/* مرکز اعلان */
+let notifItems = [];
+const seenTs = () => { try { return +localStorage.getItem('sb_notif_seen') || 0; } catch (e) { return 0; } };
+async function refreshNotifs(){
+  try { const r = await api('/api/notifications'); notifItems = r.items || []; } catch (e) { return; }
+  const unread = notifItems.some(n => n.ts * 1000 > seenTs());
+  const bell = $('#btn-bell'); if (bell) bell.querySelector('.pip')?.remove();
+  if (unread && bell) bell.insertAdjacentHTML('beforeend', '<i class="pip"></i>');
+}
+function openNotifs(){
+  const sevIc = {error:'🔴', warn:'🟠', info:'🔵'};
+  const body = notifItems.length ? notifItems.map(n => `<div class="row"><div>${sevIc[n.severity]||'🔵'}</div><div class="body"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.detail||'')}${n.ts?' · '+fmtDT(new Date(n.ts*1000).toISOString()):''}</div></div>${n.go?`<button class="btn sm ghost" data-go="${esc(n.go)}">باز کن</button>`:''}</div>`).join('')
+    : '<div class="empty"><span class="big">✨</span>اعلان جدیدی نیست</div>';
+  openSheet(`<h3>🔔 اعلان‌ها</h3>${body}<div class="frow"><button class="btn ghost sm" data-go="notifs">قوانین اعلان</button><button class="btn sm" id="notif-read">خوانده‌شد</button></div>`);
+  try { localStorage.setItem('sb_notif_seen', String(Date.now())); } catch (e) {}
+  const bell = $('#btn-bell'); bell && bell.querySelector('.pip')?.remove();
+}
+document.addEventListener('click', e => {
+  const c = s => e.target.closest(s);
+  if (c('#btn-search')) { go('search'); }
+  else if (c('#btn-bell')) { refreshNotifs().then(openNotifs); }
+  else if (c('#btn-theme')) { cycleTheme(); }
+  else if (c('#collapse')) { $('#app').classList.toggle('collapsed'); try { localStorage.setItem('sb_sb', $('#app').classList.contains('collapsed') ? '1' : '0'); } catch (e) {} }
+  else if (c('#notif-read')) { closeSheet(); }
+});
+
+let cur = 'home', prev = 'more';
+function go(p){
+  clearInterval(window._pt);
+  if(!PAGES[p]) p='home';
+  if(!PAGES[p].root) prev = cur !== p && PAGES[cur].root ? cur : prev;
+  cur = p; renderHeader();
+  markNav(p);
+  if (p!=='guard') guardChat=null;
+  closeSheet(); view.innerHTML = loading; window.scrollTo({top:0});
+  if (tg) { try { PAGES[p].root ? tg.BackButton.hide() : tg.BackButton.show(); } catch(e){} }
+  LOADERS[p]();
+}
+function renderHeader(){
+  const p=PAGES[cur];
+  const par = !p.root ? (p.parent && PAGES[p.parent] ? PAGES[p.parent].t : 'بیشتر') : '';
+  $('#hd').innerHTML = p.root && cur==='home'
+    ? `<div class="logo">🤖</div><div style="min-width:0"><h1>${user&&user.first_name?'سلام '+esc(user.first_name)+' 👋':'Self-Bot'}</h1><p>مرکز کنترل سلف‌بات</p></div>`
+    : `${p.root?'':'<button id="back" aria-label="بازگشت">→</button>'}<div style="min-width:0">${par?`<div class="crumb">${esc(par)} ›</div>`:''}<h1>${esc(p.t)}</h1></div>`;
+  const b=$('#back'); if(b) b.onclick=()=>go(cur==='chat'?'chats':prev);
+  document.title = p.t + ' · Self-Bot';
+}
+if (tg) { try { tg.BackButton.onClick(()=>go(prev)); } catch(e){} }
+document.addEventListener('click', e => { const g=e.target.closest('[data-go]'); if(g){haptic('success');go(g.dataset.go);} });
+
+/* ================= Sheet ================= */
+function openSheet(html){ $('#sheet-host').innerHTML=`<div class="sheet-bg" id="sbg"><div class="sheet">${html}</div></div>`; $('#sbg').addEventListener('click',e=>{if(e.target.id==='sbg')closeSheet();}); }
+function closeSheet(){ $('#sheet-host').innerHTML=''; }
+
+/* ================= خانه ================= */
+async function loadHome(){
+  const [o, s] = await Promise.all([api('/api/overview'), api('/api/status').catch(()=>null)]).catch(e=>{view.innerHTML=`<div class="note">${esc(e.message)}</div>`;return [];});
+  if(!o) return;
+  const tile=(go,ic,n,l,warn)=>`<button class="tile ${warn?'warn':''}" data-go="${go}"><div class="ic">${ic}</div><div class="n">${fa(n)}</div><div class="l">${l}</div></button>`;
+  view.innerHTML = `
+    ${s?`<div class="hero"><div class="sub">زمان روشن بودن</div><div class="big">${esc(s.uptime)}</div><div class="sub">${esc(s.summary.replace(/\s*OK$/,''))} سرویس سالم</div></div>`:''}
+    ${o.next_reminder?`<div class="card" style="margin-bottom:12px"><div class="lbl">⏰ یادآور بعدی</div><div>${esc(o.next_reminder.text)}</div><div class="lbl">${fmtDT(o.next_reminder.run_at)} — ${rel(o.next_reminder.run_at)}</div></div>`:''}
+    <div class="grid g3">
+      ${tile('tasks','✅',o.tasks_open,'کار باز')}
+      ${tile('tasks','⏰',o.tasks_overdue,'عقب‌افتاده',o.tasks_overdue>0)}
+      ${tile('reminders','🔔',o.reminders,'یادآور')}
+      ${tile('notes','📝',o.notes,'یادداشت')}
+      ${tile('alerts','💹',o.alerts,'هشدار قیمت')}
+      ${tile('settings','⚙️',o.settings_on,'تنظیم فعال از '+fa(o.settings_total))}
+    </div>
+    <div class="sec"><span>میان‌بُرها</span></div>
+    <div class="grid g3">
+      <button class="tile" data-go="ai"><div class="ic">🧠</div><div class="l">پرسش از AI</div></button>
+      <button class="tile" data-go="tools"><div class="ic">🧰</div><div class="l">ابزارک‌ها</div></button>
+      <button class="tile" data-go="stats"><div class="ic">📊</div><div class="l">آمار</div></button>
+    </div>`;
+}
+
+/* ================= کارها ================= */
+let taskPrio = false;
+async function loadTasks(){
+  let d; try { d = await api('/api/tasks'); } catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  const row = t => { const late = t.due && !t.done && new Date(t.due) < Date.now();
+    return `<div class="row ${t.done?'done':''}"><button class="check ${t.done?'done':''}" data-tdone="${t.id}" data-v="${t.done?0:1}">${t.done?'✓':''}</button>
+      <div class="body"><div class="t">${t.priority?'❗ ':''}${esc(t.text)}</div>${t.due?`<div class="s ${late?'late':''}">📅 ${fmtDT(t.due)} ${late?'(عقب‌افتاده)':''}</div>`:''}</div>
+      <button class="ib" data-tdel="${t.id}">🗑</button></div>`; };
+  view.innerHTML = `
+    <div class="form">
+      <input class="input" id="t-text" placeholder="کار جدید…" maxlength="500">
+      <div class="frow"><button class="chip ${taskPrio?'on':''}" id="t-prio">❗ مهم</button>
+        <input class="input" id="t-due" type="datetime-local"><button class="btn" id="t-add">افزودن</button></div>
+    </div>
+    ${d.open.length?d.open.map(row).join(''):'<div class="empty">همه‌ی کارها انجام شده 🎉</div>'}
+    ${d.done.length?`<div class="sec"><span>انجام‌شده (${fa(d.done.length)})</span></div>${d.done.map(row).join('')}`:''}`;
+}
+const addTask = guard(async()=>{ const text=$('#t-text').value.trim(); if(!text) return toast('متن کار را بنویس');
+  await api('/api/tasks','POST',{text,priority:taskPrio,due:toISO($('#t-due').value)}); taskPrio=false; haptic(); loadTasks(); });
+
+/* ================= هوش مصنوعی ================= */
+let chat = []; try { chat = JSON.parse(localStorage.getItem('sb_chat')||'[]'); } catch(e){}
+const saveChat = () => { try { localStorage.setItem('sb_chat', JSON.stringify(chat.slice(-30))); } catch(e){} };
+function loadAI(){
+  view.innerHTML = `<div class="chat" id="chat"></div>
+    <div class="composer"><textarea class="input" id="ai-in" rows="1" placeholder="هر چی می‌خوای بپرس…"></textarea><button class="btn" id="ai-send">ارسال</button></div>
+    <div style="text-align:center"><button class="chip" id="ai-clear">🧹 پاک‌کردن گفتگو</button></div>`;
+  drawChat();
+}
+function drawChat(extra){
+  const c=$('#chat'); if(!c) return;
+  c.innerHTML = (chat.length?chat.map(m=>`<div class="msg ${m.role==='user'?'u':'a'} ${m.err?'err':''}" data-copy="${m.role==='assistant'?1:''}">${esc(m.content)}</div>`).join(''):'<div class="empty">سلام! من دستیار هوشمند توام 🤖<br>هر سؤالی داری بپرس.</div>')
+    + (extra?'<div class="msg a"><span class="dots"><span></span><span></span><span></span></span></div>':'');
+  window.scrollTo({top:document.body.scrollHeight});
+}
+let aiBusy=false;
+const sendAI = async()=>{ const inp=$('#ai-in'); const text=inp.value.trim(); if(!text||aiBusy) return;
+  aiBusy=true; inp.value=''; chat.push({role:'user',content:text}); drawChat(true);
+  try { const r=await api('/api/ai','POST',{messages:chat.filter(m=>!m.err).map(({role,content})=>({role,content}))}); chat.push({role:'assistant',content:r.reply}); }
+  catch(e){ chat.push({role:'assistant',content:'⚠️ '+e.message,err:true}); haptic('error'); }
+  aiBusy=false; saveChat(); if(cur==='ai') drawChat(); };
+
+/* ================= دستورات ================= */
+let groups=[], activeGroup='all', query='', favs=new Set(); try{favs=new Set(JSON.parse(localStorage.getItem('sb_favs')||'[]'));}catch(e){}
+const saveFavs=()=>{try{localStorage.setItem('sb_favs',JSON.stringify([...favs]));}catch(e){}};
+const allItems=()=>groups.flatMap(g=>g.items.map(i=>({...i,group:g.key})));
+async function loadCmds(){
+  if(!groups.length){ try{ groups=(await api('/api/commands')).groups; }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; } }
+  view.innerHTML = `<input class="input" id="q" type="search" placeholder="🔎 جستجوی دستور…" value="${esc(query)}" autocomplete="off" style="margin-bottom:10px"><div class="chips" id="chips"></div><div id="cmds"></div>`;
+  drawCmds();
+}
+function drawCmds(){
+  const all=[{key:'all',emoji:'✨',title:'همه'},{key:'fav',emoji:'⭐',title:'موردعلاقه'},...groups];
+  $('#chips').innerHTML=all.map(g=>`<button class="chip ${g.key===activeGroup?'on':''}" data-g="${esc(g.key)}">${esc(g.emoji)} ${esc(g.title)}</button>`).join('');
+  const q=query.trim().toLowerCase();
+  let items=allItems().filter(i=>activeGroup==='all'||(activeGroup==='fav'?favs.has(i.cmd):i.group===activeGroup));
+  if(q) items=items.filter(i=>(i.cmd+' '+i.args+' '+i.desc+' '+i.section).toLowerCase().includes(q));
+  if(!items.length){ $('#cmds').innerHTML='<div class="empty">'+(activeGroup==='fav'&&!q?'هنوز موردعلاقه‌ای نداری. روی ☆ بزن ⭐':'چیزی پیدا نشد 🤷‍♂️')+'</div>'; return; }
+  let h='',last=null;
+  for(const i of items){ if(!q&&i.section!==last){h+=`<div class="sec"><span>${esc(i.section)}</span></div>`;last=i.section;}
+    const on=favs.has(i.cmd);
+    h+=`<div class="row cmd" data-cmd="${esc(i.cmd)}"><div class="body"><code>${esc(i.cmd)}</code><span class="args">${esc(i.args)}</span><div class="d">${esc(i.desc)}</div></div><button class="ib star ${on?'on':''}" data-star="${esc(i.cmd)}">${on?'★':'☆'}</button></div>`; }
+  $('#cmds').innerHTML=h;
+}
+
+/* ================= بیشتر ================= */
+function loadMore(){
+  const t=(g,ic,l,d)=>`<button class="tile" data-go="${g}"><div class="ic">${ic}</div><div class="l" style="color:var(--text);font-size:14px">${l}</div><div class="l">${d}</div></button>`;
+  const sec=(n,h)=>`<div class="sec"><span>${n}</span></div><div class="grid g2">${h}</div>`;
+  view.innerHTML=
+    sec('📋 مدیریت شخصی', t('notes','📝','یادداشت‌ها','ذخیره و ویرایش')+t('reminders','🔔','یادآورها','زمان‌بندی پیام')+t('recurring','🔁','تکرارشونده','هر N دقیقه / روزانه')+t('send','✉️','ارسال پیام','فوری یا زمان‌بندی‌شده'))+
+    sec('🤖 خودکارسازی', t('assistant','🤖','منشی','پاسخ خودکار')+t('autopost','📣','ارسال خودکار','پست دوره‌ای')+t('digest','🌙','خلاصه‌ی روزانه','گزارش شبانه')+t('style','🎨','فونت و ساعت','ظاهر پروفایل و پیام')+t('memory','🧠','حافظه‌ی AI','چیزهایی که AI یاد گرفته'))+
+    sec('🛡 گروه و کانال', t('guard','🛡','محافظ گروه','فیلتر، قفل، خوش‌آمد')+t('tracker','🕵️','ردیاب','ویرایش/حذف پیام')+t('copych','📦','کپی کانال','انتقال پست‌ها به کانال دیگر'))+
+    sec('🎉 سرگرمی', t('fun','🎉','سرگرمی','تاس، فال، کوییز، اسلات…'))+
+    sec('⚙️ سیستم', t('settings','⚙️','تنظیمات','روشن/خاموش قابلیت‌ها')+t('alerts','💹','هشدار قیمت','دلار، سکه، طلا…')+t('stats','📊','آمار','دستورها و چت‌ها')+t('status','🩺','وضعیت سیستم','سرویس‌ها')+t('backup','💾','پشتیبان‌گیری','بکاپ تنظیمات')+t('plugins','🧩','پلاگین‌ها','داخلی و نصب‌شده')+t('tools','🧰','ابزارک‌ها','رمز، هش، تاریخ…'));
+}
+
+/* ================= یادداشت‌ها ================= */
+let notes=[];
+async function loadNotes(){
+  try{ notes=(await api('/api/notes')).items; }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  drawNotes();
+}
+function drawNotes(q=''){
+  const items=notes.filter(n=>(n.key+' '+n.text).toLowerCase().includes(q.toLowerCase()));
+  view.innerHTML=`<input class="input" id="nq" type="search" placeholder="🔎 جستجو در یادداشت‌ها…" value="${esc(q)}" style="margin-bottom:10px">
+    ${items.length?items.map(n=>`<div class="row" data-note="${esc(n.key)}" style="cursor:pointer;align-items:flex-start"><div class="body"><div class="mono" style="color:var(--accent);font-size:13px">${esc(n.key)}</div><div class="t" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(n.text)}</div></div></div>`).join(''):'<div class="empty">یادداشتی نیست 📭</div>'}
+    <button class="fab" id="note-new" aria-label="یادداشت جدید">＋</button>`;
+  const i=$('#nq'); i.addEventListener('input',e=>{drawNotes(e.target.value);const x=$('#nq');x.focus();x.setSelectionRange(x.value.length,x.value.length);});
+}
+function noteSheet(key){
+  const n=notes.find(x=>x.key===key);
+  openSheet(`<h3>${n?'ویرایش یادداشت':'یادداشت جدید'}</h3>
+    <input class="input mono ltr" id="n-key" placeholder="نام (بدون فاصله)" value="${esc(n?n.key:'')}" ${n?'disabled':''} maxlength="64">
+    <textarea class="input" id="n-text" placeholder="متن یادداشت…" rows="6">${esc(n?n.text:'')}</textarea>
+    <div class="frow"><button class="btn" id="n-save" style="flex:1">ذخیره</button>
+      ${n?'<button class="btn ghost" id="n-copy">کپی</button><button class="btn danger" id="n-del">حذف</button>':''}</div>`);
+}
+
+/* ================= یادآورها ================= */
+async function loadReminders(){
+  let d; try{ d=await api('/api/reminders'); }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  view.innerHTML=`<div class="form">
+      <input class="input" id="r-text" placeholder="چی یادت بندازم؟" maxlength="1000">
+      <div class="chips"><button class="chip" data-rq="10">۱۰ دقیقه</button><button class="chip" data-rq="60">۱ ساعت</button><button class="chip" data-rq="180">۳ ساعت</button><button class="chip" data-rq="tom">فردا ۹ صبح</button></div>
+      <div class="frow"><input class="input" id="r-when" type="datetime-local"><button class="btn" id="r-add">افزودن</button></div>
+      <div class="lbl">یادآور به «پیام‌های ذخیره‌شده» (Saved Messages) خودت ارسال می‌شود.</div></div>
+    <div class="sec"><span>برنامه‌ریزی‌شده</span></div>
+    ${d.items.length?d.items.map(j=>`<div class="row"><div class="body"><div class="t">${esc(j.text)}</div><div class="s">${j.kind==='reminder'?'🔔 یادآوری':'📤 زمان‌بند'} · ${fmtDT(j.run_at)} · ${rel(j.run_at)}</div></div><button class="ib" data-rdel="${j.id}">🗑</button></div>`).join(''):'<div class="empty">موردی نیست</div>'}`;
+}
+const addReminder=guard(async()=>{ const text=$('#r-text').value.trim(), when=$('#r-when').value;
+  if(!text) return toast('متن یادآور را بنویس'); if(!when) return toast('زمان را مشخص کن');
+  await api('/api/reminders','POST',{text,run_at:toISO(when)}); haptic(); toast('ثبت شد ✓'); loadReminders(); });
+
+/* ================= تنظیمات ================= */
+async function loadSettings(){
+  let d; try{ d=await api('/api/settings'); }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  view.innerHTML=`<div class="note" style="margin-bottom:10px">هر سوییچ مستقیماً روی قابلیت واقعیِ سلف‌بات اثر می‌گذارد.</div>`+
+    d.items.map(s=>`<div class="row"><div class="body">${esc(s.label)}</div><button class="sw ${s.enabled?'on':''}" data-sw="${esc(s.key)}" aria-pressed="${s.enabled}"></button></div>`).join('');
+}
+
+/* ================= هشدار قیمت ================= */
+async function loadAlerts(){
+  let d; try{ d=await api('/api/alerts'); }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  view.innerHTML=`<button class="btn" id="al-new" style="width:100%;margin-bottom:10px">＋ هشدار قیمت جدید</button>`+
+    (d.items.length?d.items.map(a=>`<div class="row"><div class="body"><div class="t">${esc(a.label)}</div><div class="s">${a.direction==='above'?'📈 بالاتر از':'📉 پایین‌تر از'} ${fa(a.target)}</div></div><button class="ib" data-adel="${a.id}">🗑</button></div>`).join(''):'<div class="empty">هشدار فعالی نیست</div>')+
+    `<div class="note" style="margin-top:8px">هشدارها هر ۵ دقیقه چک می‌شوند و وقتی به حد برسند، پیامش در «پیام‌های ذخیره‌شده» (یا همان چتی که با دستور ساخته شده) می‌آید.</div>`;
+}
+
+/* ================= آمار ================= */
+async function loadStats(){
+  let s; try{ s=await api('/api/stats'); }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  const tile=(ic,n,l)=>`<div class="tile" style="cursor:default"><div class="ic">${ic}</div><div class="n">${fa(n)}</div><div class="l">${l}</div></div>`;
+  const maxC=Math.max(1,...s.top_commands.map(c=>c.count)), maxM=Math.max(1,...s.top_chats.map(c=>c.messages+c.commands));
+  view.innerHTML=`<div class="grid g2">${tile('⚙️',s.commands_total,'دستور اجراشده')}${tile('✉️',s.messages_total,'پیام پردازش‌شده')}${tile('🔁',s.autopost_ok,'ارسال خودکار موفق')}${tile('❌',s.errors,'خطای سیستمی')}</div>
+    <div class="sec"><span>🏆 پراستفاده‌ترین دستورها</span></div>
+    ${s.top_commands.length?s.top_commands.map(c=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${esc(c.name)}</span><span class="lbl">${fa(c.count)} بار</span></div><div class="bar"><i style="width:${c.count/maxC*100}%"></i></div></div>`).join(''):'<div class="empty">هنوز داده‌ای نیست</div>'}
+    <div class="sec"><span>💬 فعال‌ترین چت‌ها</span></div>
+    ${s.top_chats.length?s.top_chats.map(c=>`<div class="card" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${esc(c.title)}</span><span class="lbl">${fa(c.messages)} پیام · ${fa(c.commands)} دستور</span></div><div class="bar"><i style="width:${(c.messages+c.commands)/maxM*100}%"></i></div></div>`).join(''):'<div class="empty">هنوز داده‌ای نیست</div>'}`;
+}
+
+/* ================= وضعیت ================= */
+async function loadStatus(){
+  let s; try{ s=await api('/api/status'); }catch(e){ view.innerHTML=`<div class="note">${esc(e.message)}</div>`; return; }
+  const row=x=>`<div class="row"><span class="dot ${x.ok?'':'bad'}"></span><div class="body">${esc(x.name)}</div><div class="s">${x.ok?'سالم':'مشکل دارد'}</div></div>`;
+  const svc=s.services.filter(x=>x.kind==='service'), wrk=s.services.filter(x=>x.kind==='worker');
+  view.innerHTML=`<div class="hero"><div class="sub">زمان روشن بودن</div><div class="big">${esc(s.uptime)}</div><div class="sub">${esc(s.summary.replace(/\s*OK$/,''))} مورد سالم</div></div>
+    <button class="btn ghost" id="st-refresh" style="width:100%;margin-bottom:6px">↻ تازه‌سازی</button>
+    <div class="sec"><span>سرویس‌ها</span></div>${svc.map(row).join('')}
+    ${wrk.length?`<div class="sec"><span>کارگرهای پس‌زمینه</span></div>${wrk.map(row).join('')}`:''}`;
+}
+
+/* ================= ابزارک‌ها ================= */
+function g2j(gy,gm,gd){const g=[0,31,59,90,120,151,181,212,243,273,304,334];let gy2=gm>2?gy+1:gy;let days=355666+365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+g[gm-1];let jy=-1595+33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365;}let jm,jd;if(days<186){jm=1+Math.floor(days/31);jd=1+days%31;}else{jm=7+Math.floor((days-186)/30);jd=1+(days-186)%30;}return [jy,jm,jd];}
+function j2g(jy,jm,jd){jy+=1595;let days=-355668+365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);let gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++;}gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365;}let gd=days+1;const s=[0,31,(gy%4==0&&gy%100!=0)||gy%400==0?29:28,31,30,31,30,31,31,30,31,30,31];let gm;for(gm=0;gm<13&&gd>s[gm];gm++)gd-=s[gm];return [gy,gm,gd];}
+const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+function genPass(len,digits,syms){const L='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ',D='23456789',S='!@#$%^&*()-_=+[]{}?';let pool=L+(digits?D:'')+(syms?S:'');const a=new Uint32Array(len);crypto.getRandomValues(a);return [...a].map(x=>pool[x%pool.length]).join('');}
+const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))), b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.trim()),c=>c.charCodeAt(0)));
+const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+function loadTools(){
+  const now=new Date(), [jy,jm,jd]=g2j(now.getFullYear(),now.getMonth()+1,now.getDate());
+  view.innerHTML=`
+  <details class="tool" open><summary>📅 تاریخ و تبدیل شمسی ↔ میلادی</summary><div class="body">
+    <div class="card" style="text-align:center">امروز: <b>${faNG(jd)} ${JM[jm-1]} ${faNG(jy)}</b><div class="lbl ltr" style="text-align:center">${now.toISOString().slice(0,10)}</div></div>
+    <div class="lbl">شمسی → میلادی (سال/ماه/روز)</div>
+    <div class="frow ltr"><input class="input" id="j-y" inputmode="numeric" placeholder="1405"><input class="input" id="j-m" inputmode="numeric" placeholder="9"><input class="input" id="j-d" inputmode="numeric" placeholder="21"></div>
+    <div class="lbl">میلادی → شمسی</div>
+    <div class="frow ltr"><input class="input" id="g-y" inputmode="numeric" placeholder="2026"><input class="input" id="g-m" inputmode="numeric" placeholder="12"><input class="input" id="g-d" inputmode="numeric" placeholder="12"></div>
+    <button class="btn" id="date-go">تبدیل</button><div class="out" id="date-out" data-copy="1"></div></div></details>
+  <details class="tool"><summary>🔐 ساخت رمز عبور</summary><div class="body">
+    <div class="out" id="pw-out" data-copy="1"></div>
+    <div class="frow"><span class="lbl">طول: <b id="pw-len-v">16</b></span><input type="range" id="pw-len" min="8" max="64" value="16"></div>
+    <div class="frow"><label><input type="checkbox" id="pw-d" checked> اعداد</label><label><input type="checkbox" id="pw-s" checked> نمادها</label><button class="btn sm" id="pw-go" style="margin-inline-start:auto">↻ بساز</button></div></div></details>
+  <details class="tool"><summary>🔤 Base64</summary><div class="body">
+    <textarea class="input ltr" id="b-in" placeholder="متن…"></textarea>
+    <div class="frow"><button class="btn sm" id="b-enc">انکد</button><button class="btn sm ghost" id="b-dec">دیکد</button></div><div class="out" id="b-out" data-copy="1"></div></div></details>
+  <details class="tool"><summary>#️⃣ هش (SHA)</summary><div class="body">
+    <textarea class="input ltr" id="h-in" placeholder="متن…"></textarea>
+    <div class="lbl">SHA-1</div><div class="out" id="h-1" data-copy="1"></div><div class="lbl">SHA-256</div><div class="out" id="h-256" data-copy="1"></div><div class="lbl">SHA-512</div><div class="out" id="h-512" data-copy="1"></div></div></details>
+  <details class="tool"><summary>🔢 شمارنده‌ی متن</summary><div class="body">
+    <textarea class="input" id="c-in" placeholder="متن را اینجا بچسبان…"></textarea><div class="card" id="c-out">۰ نویسه · ۰ کلمه · ۰ خط</div></div></details>`;
+  $('#pw-out').textContent=genPass(16,true,true);
+}
+
+
+/* ================= کمک‌های مشترکِ بخش‌های جدید ================= */
+const showErr = e => { view.innerHTML = `<div class="note">${esc(e.message)}</div>`; };
+const sw = (path, key, on, kv) => `<button class="sw ${on?'on':''}" data-tog="${esc(path)}" data-k="${esc(key)}" ${kv?'data-kv="1"':''} aria-pressed="${!!on}"></button>`;
+const rowSw = (label, path, key, on, kv) => `<div class="row"><div class="body">${label}</div>${sw(path,key,on,kv)}</div>`;
+const m2t = m => String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const t2m = t => { const [h,m]=String(t).split(':'); return (+h)*60+(+m); };
+const chatRow = (c, delPath) => `<div class="row"><div class="body">${esc(c.title)}<div class="s mono ltr">${c.id}</div></div>${delPath?`<button class="ib" data-del="${esc(delPath)}">🗑</button>`:''}</div>`;
+let pickCb = null;
+function pickChat(kind) {
+  return new Promise(res => {
+    pickCb = res;
+    openSheet(`<h3>انتخاب چت</h3><input class="input" id="pk-q" placeholder="🔎 جستجو…" autocomplete="off"><div id="pk-list">${loading}</div>`);
+    let tm; const run = async () => {
+      try {
+        const d = await api('/api/dialogs?kind=' + kind + '&q=' + encodeURIComponent(($('#pk-q')||{}).value || ''));
+        const L = $('#pk-list'); if (!L) return;
+        L.innerHTML = d.items.length ? d.items.map(x => `<div class="row" data-pk-id="${x.id}" data-pk-title="${esc(x.title)}" style="cursor:pointer"><div class="body">${esc(x.title)}</div><div class="s">${{group:'گروه',channel:'کانال',user:'کاربر'}[x.type]||''}</div></div>`).join('') : '<div class="empty">چیزی پیدا نشد</div>';
+      } catch (e) { const L=$('#pk-list'); if (L) L.innerHTML = `<div class="note">${esc(e.message)}</div>`; }
+    };
+    run(); $('#pk-q').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(run, 300); });
+  });
+}
+const reload = () => LOADERS[cur]();
+
+/* ---------- ارسال خودکار ---------- */
+async function loadAutopost(){
+  let d; try{ d=await api('/api/autopost'); }catch(e){ return showErr(e); }
+  view.innerHTML=`${rowSw('📣 ارسال خودکار','/api/autopost','enabled',d.enabled)}
+    <div class="sec"><span>تنظیمات</span></div>
+    <div class="form"><div class="lbl">فاصله‌ی ارسال (دقیقه، حداقل ${fa(d.min_interval)})</div>
+      <input class="input ltr" id="ap-int" type="number" inputmode="numeric" min="${d.min_interval}" value="${d.interval_minutes}">
+      <div class="lbl">متن پیام</div><textarea class="input" id="ap-text" rows="4" maxlength="4000">${esc(d.text)}</textarea>
+      <button class="btn" id="ap-save">ذخیره</button></div>
+    <div class="sec"><span>مقصدها (${fa(d.chats.length)})</span><button class="chip" id="ap-add">＋ افزودن چت</button></div>
+    ${d.chats.length?d.chats.map(c=>chatRow(c,'/api/autopost/chats/'+c.id)).join(''):'<div class="empty">مقصدی انتخاب نشده</div>'}
+    <button class="btn ghost" id="ap-now" style="width:100%;margin-top:8px">⏩ ارسال فوری</button>`;
+}
+
+/* ---------- منشی ---------- */
+async function loadAssistant(){
+  let d; try{ d=await api('/api/assistant'); }catch(e){ return showErr(e); }
+  view.innerHTML=`${rowSw('🤖 منشی فعال است','/api/assistant','enabled',d.enabled)}
+    ${rowSw('📡 تشخیص خودکار آنلاین/آفلاین','/api/assistant','auto_detect',d.auto_detect)}
+    <div class="note" style="margin-bottom:10px">با روشن/خاموش کردنِ دستیِ «منشی»، تشخیص خودکار خاموش می‌شود (مثل دستور <code>.منشی</code>).</div>
+    ${rowSw('🧠 پاسخ با هوش مصنوعی','/api/assistant','ai_mode',d.ai_mode)}
+    <div class="sec"><span>رفتار</span></div>
+    <div class="form"><div class="lbl">حالت پاسخ</div>
+      <select class="input" id="as-mode">${d.modes.map(m=>`<option value="${m.key}" ${m.key===d.mode?'selected':''}>${esc(m.label)}</option>`).join('')}</select>
+      <div class="lbl">تأخیر پاسخ (ثانیه)</div><input class="input ltr" id="as-delay" type="number" inputmode="numeric" min="0" max="3600" value="${d.delay}">
+      <div class="lbl">متن پاسخ خودکار</div><textarea class="input" id="as-text" rows="4" maxlength="2000">${esc(d.text)}</textarea>
+      <button class="btn" id="as-save">ذخیره</button></div>
+    <div class="sec"><span>🗓 زمان‌بندی (بازه‌های فعال)</span></div>
+    ${rowSw('استفاده از زمان‌بندی','/api/assistant','schedule_enabled',d.schedule_enabled)}
+    ${d.windows.map(w=>`<div class="row"><div class="body">${esc(w.label)}<div class="s mono ltr">${m2t(w.start)} → ${m2t(w.end)}</div></div><button class="ib" data-del="/api/assistant/windows/${w.id}">🗑</button></div>`).join('')}
+    <div class="form"><input class="input" id="aw-label" placeholder="نام بازه (مثلاً خواب)" maxlength="40">
+      <div class="frow"><span class="lbl">از</span><input class="input ltr" id="aw-from" type="time" value="00:00"><span class="lbl">تا</span><input class="input ltr" id="aw-to" type="time" value="07:00"></div>
+      <button class="btn ghost" id="aw-add">＋ افزودن بازه</button></div>`;
+}
+
+/* ---------- خلاصه‌ی روزانه ---------- */
+async function loadDigest(){
+  let d; try{ d=await api('/api/digest'); }catch(e){ return showErr(e); }
+  view.innerHTML=`${rowSw('🌙 خلاصه‌ی روزانه','/api/digest','enabled',d.enabled)}
+    <div class="form" style="margin-top:10px"><div class="lbl">ساعت ارسال</div><input class="input ltr" id="dg-time" type="time" value="${String(d.hour).padStart(2,'0')}:${String(d.minute).padStart(2,'0')}">
+      <div class="lbl">چت‌های مشمول</div>
+      <select class="input" id="dg-mode"><option value="all" ${d.mode==='all'?'selected':''}>همه‌ی چت‌ها</option><option value="custom" ${d.mode==='custom'?'selected':''}>فقط چت‌های انتخابی</option></select>
+      <button class="btn" id="dg-save">ذخیره</button></div>
+    ${d.mode==='custom'?`<div class="sec"><span>چت‌های انتخابی (${fa(d.chats.length)})</span><button class="chip" id="dg-add">＋ افزودن چت</button></div>
+      ${d.chats.length?d.chats.map(c=>chatRow(c,'/api/digest/chats/'+c.id)).join(''):'<div class="empty">چتی انتخاب نشده</div>'}`:''}`;
+}
+
+/* ---------- فونت و ساعت ---------- */
+async function loadStyle(){
+  let f,c; try{ [f,c]=await Promise.all([api('/api/font'),api('/api/clock')]); }catch(e){ return showErr(e); }
+  const chips=(arr,cur,attr)=>`<div class="grid">${arr.map(x=>`<button class="row" data-${attr}="${esc(x.key)}" style="margin:0;justify-content:space-between;${x.key===cur?'outline:2px solid var(--accent)':''}"><span class="mono">${esc(x.key)}</span><span>${esc(x.sample)}</span></button>`).join('')}</div>`;
+  view.innerHTML=`<div class="sec"><span>🎨 فونتِ خودکارِ پیام‌ها</span></div>${rowSw('فعال','/api/font','enabled',f.enabled)}
+    <div style="height:8px"></div>${chips(f.styles,f.style,'fontst')}
+    <div class="sec"><span>🕐 ساعتِ زنده در نامِ پروفایل</span></div>${rowSw('فعال','/api/clock','enabled',c.enabled)}
+    <div class="form" style="margin:10px 0"><div class="lbl">نام پایه</div><div class="frow"><input class="input" id="ck-name" value="${esc(c.base_name)}" maxlength="60"><button class="btn" id="ck-save">ذخیره</button></div></div>
+    ${chips(c.styles,c.style,'clkst')}`;
+}
+
+/* ---------- محافظ گروه ---------- */
+let guardChat=null;
+async function loadGuard(){
+  if(!guardChat){
+    let d; try{ d=await api('/api/dialogs?kind=group'); }catch(e){ return showErr(e); }
+    view.innerHTML=`<div class="note" style="margin-bottom:10px">یک گروه را انتخاب کن (ربات/اکانت باید ادمین باشد).</div>`+
+      (d.items.length?d.items.map(x=>`<div class="row" data-guard-open="${x.id}" data-t="${esc(x.title)}" style="cursor:pointer"><div class="body">${esc(x.title)}</div><span class="ib">‹</span></div>`).join(''):'<div class="empty">گروهی پیدا نشد</div>');
+    return;
+  }
+  let g,w; try{ [g,w]=await Promise.all([api('/api/guard/'+guardChat.id),api('/api/warns/'+guardChat.id)]); }catch(e){ return showErr(e); }
+  const P='/api/guard/'+guardChat.id, WP='/api/warns/'+guardChat.id;
+  view.innerHTML=`<div class="row" style="justify-content:space-between"><div class="body"><b>${esc(guardChat.title)}</b></div><button class="chip" id="gd-back">تغییر گروه</button></div>
+    <div class="sec"><span>فیلترها</span></div>
+    ${rowSw('🔗 فیلتر لینک',P,'link',g.link,1)}${rowSw('🔞 فیلتر محتوای نامناسب',P,'porn',g.porn,1)}${rowSw('🚫 ضد اسپم',P,'spam',g.spam,1)}${rowSw('🤬 فیلتر فحش',P,'profanity',g.profanity,1)}
+    <div class="sec"><span>قفل رسانه (برای اعضای غیرادمین)</span></div>
+    ${g.media.map(m=>rowSw('🔒 '+esc(m.label),P,'media:'+m.key,m.locked,1)).join('')}
+    <div class="sec"><span>👋 خوش‌آمدگویی</span></div>
+    ${rowSw('فعال',P,'welcome',g.welcome,1)}
+    <div class="form"><textarea class="input" id="gd-wtext" rows="3" maxlength="2000">${esc(g.welcome_text)}</textarea><button class="btn ghost" id="gd-wsave">ذخیره‌ی متن</button></div>
+    <div class="sec"><span>🚷 کلمات ممنوعه (${fa(g.words.length)})</span></div>
+    ${g.words.map(w=>`<div class="row"><div class="body">${esc(w.word)}<div class="s">${{delete:'حذف پیام',warn:'اخطار',ban:'بن'}[w.action]||esc(w.action)}</div></div><button class="ib" data-del="${P}/words?word=${encodeURIComponent(w.word)}">🗑</button></div>`).join('')}
+    <div class="form"><div class="frow"><input class="input" id="gw-word" placeholder="کلمه…" maxlength="100"><select class="input" id="gw-act" style="flex:none;width:96px"><option value="delete">حذف</option><option value="warn">اخطار</option><option value="ban">بن</option></select></div><button class="btn ghost" id="gw-add">＋ افزودن کلمه</button></div>
+    <div class="sec"><span>⚠️ سیستم اخطار</span></div>
+    ${rowSw('فعال',WP,'enabled',w.enabled)}
+    <div class="form" style="margin-top:8px"><div class="frow"><span class="lbl" style="flex:1">حداکثر اخطار</span><input class="input ltr" id="wn-limit" type="number" min="1" max="20" value="${w.warn_limit}" style="max-width:90px"></div>
+      <div class="frow"><span class="lbl" style="flex:1">اقدام در حد مجاز</span><select class="input" id="wn-act" style="max-width:130px"><option value="mute" ${w.action==='mute'?'selected':''}>سکوت</option><option value="kick" ${w.action==='kick'?'selected':''}>اخراج</option><option value="ban" ${w.action==='ban'?'selected':''}>بن</option></select></div>
+      <div class="frow"><span class="lbl" style="flex:1">مدت سکوت (دقیقه)</span><input class="input ltr" id="wn-mute" type="number" min="1" max="10080" value="${w.mute_minutes}" style="max-width:90px"></div>
+      <div class="frow"><span class="lbl" style="flex:1">ریست خودکار (روز، ۰=خاموش)</span><input class="input ltr" id="wn-reset" type="number" min="0" max="365" value="${w.reset_days}" style="max-width:90px"></div>
+      <button class="btn ghost" id="wn-save">ذخیره‌ی تنظیمات اخطار</button></div>
+    ${w.users.length?`<div class="sec"><span>کاربران دارای اخطار (${fa(w.users.length)})</span></div>`+w.users.map(u=>`<div class="row"><div class="body">${esc(u.name)}<div class="s">${fa(u.count)} از ${fa(w.warn_limit)} اخطار</div></div><button class="chip" data-wclear="${u.user_id}">پاک‌کردن</button></div>`).join(''):''}`;
+}
+
+/* ---------- ردیاب ---------- */
+async function loadTracker(){
+  let d; try{ d=await api('/api/tracker'); }catch(e){ return showErr(e); }
+  view.innerHTML=`${rowSw('🕵️ ردیاب فعال','/api/settings','message_tracker_enabled',d.enabled,1)}
+    <div class="note" style="margin:10px 0">پیام‌های ویرایش/حذف‌شده در چت‌ها، به کانال‌های مقصدِ زیر گزارش می‌شوند.</div>
+    <div class="sec"><span>کانال‌های مقصد (${fa(d.channels.length)})</span><button class="chip" id="tk-add">＋ افزودن</button></div>
+    ${d.channels.length?d.channels.map(c=>chatRow(c,'/api/tracker/chats/'+c.id)).join(''):'<div class="empty">مقصدی انتخاب نشده</div>'}`;
+}
+
+/* ---------- بکاپ ---------- */
+function loadBackup(){
+  view.innerHTML=`<div class="card" style="margin-bottom:12px">💾 بکاپ کامل تنظیمات (یادداشت‌ها، منشی، ارسال خودکار، فونت، ساعت، محافظ گروه، فیلتر کلمات، اخطارها، خلاصه‌ی روزانه، ردیاب، سوییچ‌ها، آمار) به صورت فایل JSON در «پیام‌های ذخیره‌شده» ارسال می‌شود.</div>
+    <button class="btn" id="bk-send" style="width:100%">📤 ارسال بکاپ به Saved Messages</button>
+    <div class="note" style="margin-top:12px">برای بازیابی: روی فایل بکاپ در چت ریپلای کن و بنویس <code>.بازیابی</code></div>`;
+}
+
+/* ---------- ارسال پیام ---------- */
+let sendTarget=null;
+function loadSend(){
+  view.innerHTML=`<div class="form">
+    <button class="row" id="sd-pick" style="width:100%;margin:0;text-align:right"><div class="body">${sendTarget?'📨 '+esc(sendTarget.title):'👤 انتخاب گیرنده…'}</div><span class="ib">‹</span></button>
+    <textarea class="input" id="sd-text" rows="6" placeholder="متن پیام…" maxlength="4000"></textarea>
+    <button class="btn" id="sd-now">ارسال فوری</button>
+    <div class="sec"><span>یا زمان‌بندی کن</span></div>
+    <input class="input" id="sd-when" type="datetime-local"><button class="btn ghost" id="sd-sched">⏰ زمان‌بندی ارسال</button></div>`;
+}
+
+/* ---------- تکرارشونده ---------- */
+let recTarget=null, recMode='every';
+async function loadRecurring(){
+  let d; try{ d=await api('/api/recurring'); }catch(e){ return showErr(e); }
+  const desc=j=>j.daily_hour!=null?`هر روز ${String(j.daily_hour).padStart(2,'0')}:${String(j.daily_minute||0).padStart(2,'0')}`:`هر ${fa(Math.round(j.interval_seconds/60))} دقیقه`;
+  view.innerHTML=`<div class="form"><input class="input" id="rc-text" placeholder="متن پیام تکرارشونده…" maxlength="1000">
+      <button class="row" id="rc-pick" style="width:100%;margin:0;text-align:right"><div class="body">${recTarget?'📨 '+esc(recTarget.title):'📌 مقصد: Saved Messages (برای عوض‌کردن بزن)'}</div></button>
+      <div class="chips"><button class="chip ${recMode==='every'?'on':''}" data-rcm="every">هر N دقیقه</button><button class="chip ${recMode==='daily'?'on':''}" data-rcm="daily">روزانه</button></div>
+      ${recMode==='every'?'<input class="input ltr" id="rc-min" type="number" inputmode="numeric" min="1" placeholder="فاصله (دقیقه)" value="60">':'<input class="input ltr" id="rc-daily" type="time" value="08:00">'}
+      <button class="btn" id="rc-add">افزودن</button></div>
+    <div class="sec"><span>فعال‌ها (${fa(d.items.length)})</span></div>
+    ${d.items.length?d.items.map(j=>`<div class="row ${j.active?'':'done'}"><div class="body"><div class="t">${esc(j.text)}</div><div class="s">${desc(j)} · بعدی: ${fmtDT(j.next_run_at)}</div></div><button class="sw ${j.active?'on':''}" data-ract="${j.id}" data-v="${j.active?0:1}"></button><button class="ib" data-del="/api/recurring/${j.id}">🗑</button></div>`).join(''):'<div class="empty">موردی نیست</div>'}`;
+}
+
+/* ---------- حافظه‌ی هوش مصنوعی ---------- */
+let memQ='';
+async function loadMemory(){
+  let d; try{ d=await api('/api/memory'+(memQ?'?q='+encodeURIComponent(memQ):'')); }catch(e){ return showErr(e); }
+  view.innerHTML=`<input class="input" id="mem-q" type="search" placeholder="🔎 جستجو در حافظه…" value="${esc(memQ)}" style="margin-bottom:10px">
+    ${d.items.length?d.items.map(m=>`<div class="row" style="align-items:flex-start"><div class="body"><div class="s">${esc(m.category)}</div><div class="mono" style="color:var(--accent);font-size:13px">${esc(m.key)}</div><div class="t">${esc(m.value)}</div></div><button class="ib" data-del="/api/memory/${m.id}">🗑</button></div>`).join(''):'<div class="empty">حافظه‌ای پیدا نشد 🧠</div>'}
+    <div class="sec"><span>افزودن مورد جدید</span></div>
+    <div class="form"><select class="input" id="mem-cat">${d.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+      <input class="input" id="mem-key" placeholder="کلید (مثلاً نام کاربر یا پروژه)" maxlength="128">
+      <textarea class="input" id="mem-val" rows="3" placeholder="مقدار…" maxlength="4000"></textarea><button class="btn" id="mem-add">ذخیره</button></div>`;
+}
+
+/* ---------- پلاگین‌ها ---------- */
+async function loadPlugins(){
+  let d; try{ d=await api('/api/plugins'); }catch(e){ return showErr(e); }
+  view.innerHTML=(d.items.length?d.items.map(p=>`<div class="row"><div class="body"><div class="t mono ltr">${esc(p.name)}</div><div class="s">${p.installed?'نصب‌شده':'داخلی'}${p.commands.length?' · '+p.commands.map(c=>'<code>.'+esc(c)+'</code>').join(' '):''}</div></div>
+      <button class="chip" data-plrl="${esc(p.name)}">↻</button>${p.installed?`<button class="ib" data-del="/api/plugins/${encodeURIComponent(p.name)}">🗑</button>`:''}</div>`).join(''):'<div class="empty">پلاگینی بارگذاری نشده</div>')+
+    `<div class="note" style="margin-top:8px">نصب پلاگین جدید از لینک GitHub به‌دلایل امنیتی فقط با دستور <code>.پلاگین نصب</code> در چت انجام می‌شود.</div>`;
+}
+
+/* ---------- افزودن هشدار قیمت ---------- */
+let priceGroups=null, priceNow=null, alDir='above';
+async function alertSheet(){
+  openSheet(`<h3>هشدار قیمت جدید</h3>${loading}`);
+  try{ if(!priceGroups) priceGroups=(await api('/api/price/items')).groups; }catch(e){ closeSheet(); throw e; }
+  const items=priceGroups.flatMap(g=>g.items.map(i=>({...i,g:g.title,e:g.emoji})));
+  openSheet(`<h3>هشدار قیمت جدید</h3>
+    <select class="input" id="al-item">${priceGroups.map(g=>`<optgroup label="${esc(g.emoji+' '+g.title)}">${g.items.map(i=>`<option value="${esc(i.key)}" data-unit="${esc(i.unit)}">${esc(i.label)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="lbl" id="al-now">قیمت فعلی: در حال دریافت…</div>
+    <div class="chips"><button class="chip ${alDir==='above'?'on':''}" data-aldir="above">📈 وقتی بالاتر رفت</button><button class="chip ${alDir==='below'?'on':''}" data-aldir="below">📉 وقتی پایین‌تر آمد</button></div>
+    <div class="frow"><input class="input ltr" id="al-target" type="text" inputmode="decimal" placeholder="قیمت هدف"><span class="lbl" id="al-unit"></span></div>
+    <button class="btn" id="al-save">ثبت هشدار</button>`);
+  const sel=$('#al-item');
+  const upd=()=>{ const o=sel.selectedOptions[0]; $('#al-unit').textContent=o?o.dataset.unit:''; const p=priceNow&&priceNow[sel.value];
+    $('#al-now').textContent=priceNow===null?'قیمت فعلی: در حال دریافت…':(p!=null?'قیمت فعلی: '+Number(p).toLocaleString('fa-IR')+' '+(o?o.dataset.unit:''):'قیمت فعلی در دسترس نیست'); };
+  sel.addEventListener('change',upd); upd();
+  if(priceNow===null){ api('/api/price/current').then(r=>{ priceNow=r.prices||{}; if($('#al-item')) upd(); }).catch(()=>{ priceNow={}; if($('#al-item')) upd(); }); }
+}
+
+/* ---------- کپی کانال ---------- */
+const CC = {src:[], folder:null, folderName:'', dst:null, date:'', time:'', fid:'', author:false, watch:false, folders:null};
+let ccBusy=false;
+const ccDur = s => { s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?`${fa(h)} ساعت و ${fa(m)} دقیقه`:m?`${fa(m)} دقیقه`:`${fa(s)} ثانیه`; };
+const ccBadge = st => ({running:'ok',watching:'ok',done:'ok',paused:'',error:'bad'}[st]||'');
+function ccJobHTML(j){
+  const pct = j.percent!=null ? j.percent : (j.status==='done'?100:0);
+  const kids = j.children.length ? `<div class="s" style="margin-top:6px">${j.children.map(k=>`• ${esc(k.source_title)} — ${esc(k.status_label)} · ${fa(k.copied)} پیام${k.error?' ⚠️ '+esc(k.error):''}`).join('<br>')}</div>` : '';
+  return `<div class="card" style="margin-bottom:10px">
+    <div class="frow" style="justify-content:space-between;align-items:flex-start"><b>#${fa(j.id)} ${esc(j.source_title)} ← ${esc(j.dest_title)}</b><span class="badge ${ccBadge(j.status)}">${esc(j.status_label)}</span></div>
+    <div class="bar" style="margin:8px 0"><i style="width:${pct}%"></i></div>
+    <div class="s">${fa(j.copied)} پیام کپی‌شده${j.total?` از حدود ${fa(j.total)} (${fa(pct)}٪)`:''}${j.skipped?` · ${fa(j.skipped)} ردشده`:''}</div>
+    <div class="s">${j.with_author?'با نامِ مبدأ':'بدونِ برچسبِ فوروارد'}${j.watch?' · 👀 از این به بعد':''}${j.from_date?' · از '+esc(j.from_date):''}${j.is_group?' · چندکاناله':''}</div>
+    ${j.state&&j.alive?`<div class="s">الان: ${esc(j.state)}</div>`:''}${j.eta_seconds?`<div class="s">باقی‌مانده (تقریبی): ${ccDur(j.eta_seconds)}</div>`:''}
+    ${j.error?`<div class="note err" style="margin-top:6px">${esc(j.error)}</div>`:''}${kids}
+    <div class="frow" style="margin-top:8px">
+      ${j.can_stop?`<button class="chip" data-ccstop="${j.id}">⏸ توقف</button>`:''}
+      ${j.can_resume?`<button class="chip" data-ccres="${j.id}">▶️ ${j.status==='done'?'کپیِ پست‌های تازه':'ادامه'}</button>`:''}
+      ${j.can_delete?`<button class="ib" data-del="/api/channelcopy/${j.id}">🗑</button>`:''}
+    </div></div>`;
+}
+async function ccRefresh(){
+  const box=$('#cc-list'); if(!box) return;
+  try {
+    const d=await api('/api/channelcopy'); if(cur!=='copych'||!$('#cc-list')) return;
+    ccBusy = d.busy!=null;
+    $('#cc-cfg').textContent=`دسته‌های ${fa(d.config.batch_size)}تایی، مکثِ ${fa(d.config.delay_seconds)} ثانیه (حداکثر ~${fa(d.config.per_hour)} پیام در ساعت${d.config.daily_limit?'، سقف روزانه '+fa(d.config.daily_limit):''})`;
+    box.innerHTML = d.items.length ? d.items.map(ccJobHTML).join('') : '<div class="empty">هنوز کاری ثبت نشده 📦</div>';
+    clearInterval(window._pt);
+    if (d.items.some(j=>j.alive)) window._pt = setInterval(()=>{ if(!document.hidden && cur==='copych') ccRefresh(); }, 5000);
+  } catch(e){ box.innerHTML=`<div class="note err">${esc(e.message)}</div>`; }
+}
+function ccFormHTML(){
+  const srcTxt = CC.folder!=null ? `📁 پوشه: ${esc(CC.folderName||CC.folder)}` : CC.src.length ? CC.src.map(x=>esc(x.title)).join('، ') : 'انتخاب کانال(های) مبدأ';
+  return `<div class="form">
+    <button class="row" id="cc-src" style="width:100%;margin:0;text-align:right"><div class="body"><div class="s">مبدأ</div>${CC.src.length||CC.folder!=null?'📤 '+srcTxt:'📤 '+srcTxt}</div></button>
+    <button class="row" id="cc-dst" style="width:100%;margin:0;text-align:right"><div class="body"><div class="s">مقصد (باید ادمین باشی)</div>📥 ${CC.dst?esc(CC.dst.title):'انتخاب کانال مقصد'}</div></button>
+    <div class="lbl">شروع از (اختیاری): تاریخ شمسی یا میلادی، یا امروز/دیروز</div>
+    <div class="frow"><input class="input ltr" id="cc-date" placeholder="1403/05/01" value="${esc(CC.date)}" autocomplete="off"><input class="input ltr" id="cc-time" placeholder="10:30" value="${esc(CC.time)}" autocomplete="off" style="max-width:110px"></div>
+    <input class="input ltr" id="cc-fid" type="number" inputmode="numeric" min="1" placeholder="یا شماره‌ی پیامِ شروع" value="${esc(CC.fid)}">
+    <div class="chips"><button class="chip ${CC.author?'on':''}" data-ccopt="author">با نامِ کانالِ مبدأ</button><button class="chip ${CC.watch?'on':''}" data-ccopt="watch">👀 از این به بعد (پست‌های تازه هم)</button></div>
+    <button class="btn" id="cc-start">▶️ شروع کپی</button>
+    <div class="lbl" id="cc-cfg"></div>
+    <div class="note">کانال‌های «محتوای محافظت‌شده» را تلگرام اجازه‌ی کپی نمی‌دهد. فقط یک کپی هم‌زمان مجاز است.</div></div>
+    <div class="sec"><span>کارها</span></div><div id="cc-list">${loading}</div>`;
+}
+async function loadCopych(){
+  view.innerHTML = ccFormHTML();
+  await ccRefresh();
+}
+function ccKeepFields(){ for (const [k,id] of [['date','#cc-date'],['time','#cc-time'],['fid','#cc-fid']]) { const el=$(id); if(el) CC[k]=el.value; } }
+let ccPickCb=null, ccPickSel=null, ccPickMode='src';
+function ccPick(mode){
+  return new Promise(res=>{
+    ccPickCb=res; ccPickMode=mode; ccPickSel=new Map(mode==='src'?CC.src.map(x=>[x.id,x]):[]);
+    openSheet(`<h3>${mode==='src'?'انتخاب کانال(های) مبدأ':'انتخاب کانال مقصد'}</h3><input class="input" id="ccp-q" placeholder="🔎 جستجو (اسم، یوزرنیم یا آیدی)…" autocomplete="off">
+      ${mode==='src'?'<div class="frow"><button class="chip" id="ccp-folder">📁 همه‌ی کانال‌های یک پوشه</button><button class="btn" id="ccp-ok" style="flex:1">تأیید</button></div>':''}<div id="ccp-list">${loading}</div>`);
+    let tm; const run=async()=>{
+      try{
+        const d=await api('/api/channelcopy/find?q='+encodeURIComponent(($('#ccp-q')||{}).value||'')); const L=$('#ccp-list'); if(!L) return;
+        let items=d.items; if(mode==='dst') items=[...items].sort((a,b)=>(b.can_post-a.can_post));
+        L.innerHTML=items.length?items.map(x=>{ const bad=(mode==='src'&&x.protected)||(mode==='dst'&&!x.can_post); const on=ccPickSel.has(x.id);
+          return `<div class="row" data-ccp="${x.id}" data-t="${esc(x.title)}" style="cursor:pointer;${bad?'opacity:.55':''}"><div class="body">${mode==='src'?(on?'☑️ ':'⬜ '):''}${esc(x.title)}<div class="s mono ltr">${x.username?'@'+esc(x.username)+' · ':''}${x.id}</div></div><div class="s">${x.protected?'🔒 محافظت‌شده':x.type==='channel'?'کانال':'گروه'}${mode==='dst'&&!x.can_post?' · بدون دسترسیِ انتشار':''}</div></div>`; }).join(''):'<div class="empty">چیزی پیدا نشد</div>';
+      }catch(e){ const L=$('#ccp-list'); if(L) L.innerHTML=`<div class="note">${esc(e.message)}</div>`; }
+    };
+    window._ccpRun=run; run(); $('#ccp-q').addEventListener('input',()=>{ clearTimeout(tm); tm=setTimeout(run,300); });
+  });
+}
+async function ccFolderPick(){
+  openSheet(`<h3>انتخاب پوشه</h3>${loading}`);
+  try{ if(!CC.folders) CC.folders=(await api('/api/channelcopy/folders')).items; }catch(e){ closeSheet(); throw e; }
+  openSheet(`<h3>انتخاب پوشه</h3>${CC.folders.length?CC.folders.map(f=>`<div class="row" data-ccf="${f.id}" data-t="${esc(f.name)}" style="cursor:pointer"><div class="body">📁 ${esc(f.name||'پوشه')}</div><div class="s mono">${f.id}</div></div>`).join(''):'<div class="empty">پوشه‌ای پیدا نشد</div>'}`);
+}
+async function ccStart(){
+  ccKeepFields();
+  if(!CC.dst) return toast('مقصد را انتخاب کن');
+  if(!CC.src.length && CC.folder==null) return toast('مبدأ را انتخاب کن');
+  const body={dest:CC.dst.id, from_date:CC.date.trim(), from_time:CC.time.trim(), from_id:CC.fid?+CC.fid:null, with_author:CC.author, watch:CC.watch};
+  if(CC.folder!=null) body.folder=CC.folder; else body.sources=CC.src.map(x=>x.id);
+  const btn=$('#cc-start'); if(btn){ btn.disabled=true; btn.textContent='⏳ در حال بررسی… (ممکنه تا یک دقیقه طول بکشه)'; }
+  try{
+    const r=await api('/api/channelcopy/start','POST',body); haptic();
+    toast(r.pending?'در پس‌زمینه شروع می‌شود؛ نتیجه در Saved Messages':'کپی شروع شد ▶️');
+  } finally { loadCopych(); }
+}
+
+/* ---------- سرگرمی ---------- */
+const FUN_GAMES = [
+  {k:'coin',ic:'🪙',t:'شیر یا خط',d:'یک سکه بنداز',auto:1},
+  {k:'dice',ic:'🎲',t:'تاس',d:'عددِ ۱ تا ۶',auto:1},
+  {k:'random',ic:'🎯',t:'عدد تصادفی',d:'بین دو عدد'},
+  {k:'choose',ic:'🤷',t:'انتخاب کن',d:'بین چند گزینه'},
+  {k:'rps',ic:'✂️',t:'سنگ‌کاغذقیچی',d:'بازی با بات'},
+  {k:'slot',ic:'🎰',t:'اسلات',d:'شانستو امتحان کن',auto:1},
+  {k:'snakes',ic:'🐍',t:'مارپله',d:'بازیِ کامل، ۱۰۰ خانه'},
+  {k:'8ball',ic:'🔮',t:'توپ جادویی',d:'سوالِ بله/خیر'},
+  {k:'love',ic:'💘',t:'عشق‌سنج',d:'درصدِ شوخی'},
+  {k:'wyr',ic:'🤔',t:'این یا اون؟',d:'سوالِ دوراهی',auto:1},
+  {k:'fal',ic:'📜',t:'فالِ حافظ',d:'غزل + تفسیر',auto:1},
+  {k:'quiz',ic:'❓',t:'کوییز',d:'چهارگزینه‌ای',auto:1},
+  {k:'guess',ic:'🔢',t:'حدسِ عدد',d:'۱ تا ۱۰۰'},
+  {k:'reverse',ic:'🔁',t:'معکوسِ متن',d:'از آخر به اول'},
+  {k:'mock',ic:'🤪',t:'متنِ طنز',d:'حروفِ متناوب'},
+];
+const FUN = {game:null, last:'', busy:false, quizScore:{c:0,t:0}, guess:null};
+const funFmt = t => esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+function loadFun(){
+  FUN.game=null; FUN.last=''; SN=null;
+  view.innerHTML = `<div class="grid g2">${FUN_GAMES.map(g=>`<button class="tile" data-fun="${g.k}"><div class="ic">${g.ic}</div><div class="l" style="color:var(--text);font-size:14px">${g.t}</div><div class="l">${g.d}</div></button>`).join('')}</div>
+    <div class="note" style="margin-top:12px">بازی‌های وابسته به چت (کلمه‌ساز، حدسِ کلمه، حافظه) فقط با دستورِ چت کار می‌کنن.</div>`;
+}
+function funFields(k){
+  switch(k){
+    case 'random': return `<div class="frow"><input class="input ltr" id="fn-min" type="number" placeholder="از" value="1"><input class="input ltr" id="fn-max" type="number" placeholder="تا" value="100"></div>`;
+    case 'choose': return `<textarea class="input" id="fn-opts" rows="4" placeholder="هر گزینه توی یک خط (یا با کاما جدا کن)&#10;پیتزا&#10;برگر&#10;سوشی"></textarea>`;
+    case 'rps': return `<div class="chips"><button class="chip" data-fnrps="سنگ">🪨 سنگ</button><button class="chip" data-fnrps="کاغذ">📄 کاغذ</button><button class="chip" data-fnrps="قیچی">✂️ قیچی</button></div>`;
+    case '8ball': return `<input class="input" id="fn-q" maxlength="300" placeholder="سوالِ بله/خیرت…" autocomplete="off">`;
+    case 'love': return `<div class="frow"><input class="input" id="fn-a" maxlength="60" placeholder="اسم اول" autocomplete="off"><input class="input" id="fn-b" maxlength="60" placeholder="اسم دوم" autocomplete="off"></div>`;
+    case 'reverse': case 'mock': return `<textarea class="input" id="fn-text" rows="3" maxlength="500" placeholder="متنت رو بنویس…"></textarea>`;
+    case 'guess': return `<div class="frow"><input class="input ltr" id="fn-g" type="number" inputmode="numeric" placeholder="حدست؟"><button class="btn" id="fn-gb" style="max-width:110px">حدس</button></div>`;
+  }
+  return '';
+}
+function funOpen(k){
+  const g=FUN_GAMES.find(x=>x.k===k); FUN.game=k; FUN.last='';
+  if (k==='snakes') return snSetup();
+  const noBtn = ['rps','guess','quiz'].includes(k) || g.auto;
+  view.innerHTML = `<button class="chip" id="fn-back">→ همه‌ی بازی‌ها</button>
+    <div class="card" style="margin-top:10px"><h3 style="margin:0 0 8px">${g.ic} ${g.t}</h3>${funFields(k)}
+      ${k==='guess'||k==='rps'||k==='quiz'?'':`<button class="btn" id="fn-go" style="margin-top:8px">${g.auto?'🔄 دوباره':'▶️ بزن بریم'}</button>`}</div>
+    <div id="fn-res" style="margin-top:10px"></div>`;
+  if (k==='guess') return funGuessStart();
+  if (g.auto) return funPlay();
+}
+function funShow(html, text){
+  FUN.last = text||'';
+  $('#fn-res').innerHTML = `<div class="card" style="font-size:17px;line-height:1.9;text-align:center">${html}</div>`+
+    (text?`<div class="frow" style="margin-top:8px"><button class="chip" id="fn-send">📤 ارسال به چت</button></div>`:'');
+}
+async function funPlay(extra){
+  if (FUN.busy) return; FUN.busy=true;
+  const k=FUN.game; const body=Object.assign({game:k}, extra||{});
+  if (k==='random'){ body.min=$('#fn-min').value; body.max=$('#fn-max').value; }
+  if (k==='choose') body.options=$('#fn-opts').value;
+  if (k==='8ball') body.question=$('#fn-q').value;
+  if (k==='love'){ body.a=$('#fn-a').value; body.b=$('#fn-b').value; }
+  if (k==='reverse'||k==='mock') body.text=$('#fn-text').value;
+  const slow = k==='quiz'||k==='fal';
+  if (slow) $('#fn-res').innerHTML = loading;
+  try{
+    const r=await api('/api/fun/play','POST',body); if (FUN.game!==k) return;
+    if (k==='quiz') return funQuiz(r);
+    haptic(); funShow(funFmt(r.text), r.text);
+  } catch(e){ if (FUN.game===k) $('#fn-res').innerHTML=`<div class="note err">${esc(e.message)}</div>`; }
+  finally { FUN.busy=false; }
+}
+function funQuiz(r){
+  FUN.quiz=r; FUN.busy=false;
+  $('#fn-res').innerHTML = `<div class="card"><div class="s">${esc(r.category)}</div><div style="font-size:16px;line-height:1.8;margin:6px 0 10px">${esc(r.question)}</div>
+    ${r.options.map((o,i)=>`<button class="row" data-fnq="${i+1}" style="width:100%;text-align:right"><div class="body">${i+1}) ${esc(o)}</div></button>`).join('')}
+    <div class="s" style="margin-top:8px">امتیاز: ${fa(FUN.quizScore.c)}/${fa(FUN.quizScore.t)}</div></div>`;
+}
+function funQuizAnswer(n){
+  const r=FUN.quiz; if(!r||r.done) return; r.done=true; FUN.quizScore.t++;
+  const ok = n===r.answer; if(ok) FUN.quizScore.c++;
+  document.querySelectorAll('[data-fnq]').forEach(b=>{ const i=+b.dataset.fnq; if(i===r.answer) b.style.outline='2px solid #22c55e'; else if(i===n) b.style.outline='2px solid #ef4444'; });
+  haptic();
+  $('#fn-res').insertAdjacentHTML('beforeend', `<div class="note ${ok?'':'err'}" style="margin-top:8px">${ok?'✅ درسته!':'❌ نه. جوابِ درست: '+esc(r.options[r.answer-1])}</div><button class="btn" id="fn-go" style="margin-top:8px">سوالِ بعدی ▶️</button>`);
+}
+function funGuessStart(){ FUN.guess={target:1+Math.floor(Math.random()*100),tries:0}; $('#fn-res').innerHTML='<div class="note">به عددی بین ۱ تا ۱۰۰ فکر کردم 🤫 حدس بزن!</div>'; }
+function funGuess(){
+  const g=FUN.guess, v=parseInt(($('#fn-g')||{}).value,10); if(!g||isNaN(v)) return toast('یک عدد وارد کن');
+  g.tries++; $('#fn-g').value='';
+  if (v===g.target){ funShow(`🎉 درسته! عدد <b>${fa(g.target)}</b> بود<br>با ${fa(g.tries)} حدس`, `🔢 عددِ ${g.target} رو با ${g.tries} حدس پیدا کردم!`); FUN.guess=null; $('#fn-res').insertAdjacentHTML('beforeend','<button class="btn" id="fn-gnew" style="margin-top:8px">بازیِ تازه</button>'); return; }
+  $('#fn-res').innerHTML=`<div class="card" style="text-align:center;font-size:17px">${v<g.target?'⬆️ بالاتر':'⬇️ پایین‌تر'}<div class="s">حدسِ ${fa(g.tries)}</div></div>`;
+}
+
+/* ---------- مارپله (بازیِ کامل، سمتِ مرورگر؛ همان قوانینِ دستورِ چت) ---------- */
+const SN_L = {4:25,13:46,33:49,42:63,50:69,62:81,74:92};
+const SN_S = {27:5,40:3,43:18,54:31,66:45,76:58,89:53,99:41};
+const SN_COL = ['#ef4444','#3b82f6','#22c55e','#f59e0b'];
+const SN_SNAKE_COL = ['#16a34a','#dc2626','#7c3aed','#ea580c','#0891b2','#db2777','#65a30d','#ca8a04'];
+const SN_PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const SN_CFG = Object.assign({mode:'bot',six:true,sound:true}, (()=>{ try { return JSON.parse(localStorage.getItem('sn_cfg')) || {}; } catch(e) { return {}; } })());
+let SN = null, snAC = null;
+const snSleep = ms => new Promise(r => setTimeout(r, ms));
+const snLS = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} },
+  del(k){ try { localStorage.removeItem(k); } catch(e) {} },
+};
+const snAlive = id => !!(SN && SN.id === id && FUN.game === 'snakes' && $('#sn-board'));
+const snDie = n => [...Array(9)].map((_,i) => `<span class="${SN_PIPS[n].includes(i)?'on':''}"></span>`).join('');
+function snXY(n){ const r=Math.floor((n-1)/10), k=(n-1)%10, col=r%2?9-k:k; return {x:col*10+5, y:(9-r)*10+5}; }
+function snBeep(f, d=.07, type='sine', v=.05){
+  if (!SN_CFG.sound) return;
+  try {
+    snAC = snAC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = snAC.createOscillator(), g = snAC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(snAC.destination);
+    g.gain.exponentialRampToValueAtTime(.0001, snAC.currentTime + d); o.start(); o.stop(snAC.currentTime + d);
+  } catch(e) {}
+}
+const snTick = () => { try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {} };
+
+function snLadderSVG(A, B){
+  const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy), ux=dx/len, uy=dy/len, nx=-uy*1.4, ny=ux*1.4;
+  let o = `<line x1="${A.x+nx}" y1="${A.y+ny}" x2="${B.x+nx}" y2="${B.y+ny}" stroke="#92400e" stroke-width=".8" stroke-linecap="round"/>`+
+          `<line x1="${A.x-nx}" y1="${A.y-ny}" x2="${B.x-nx}" y2="${B.y-ny}" stroke="#92400e" stroke-width=".8" stroke-linecap="round"/>`;
+  for (let t=2.4; t<len-1; t+=3) { const px=A.x+ux*t, py=A.y+uy*t;
+    o += `<line x1="${px+nx}" y1="${py+ny}" x2="${px-nx}" y2="${py-ny}" stroke="#b45309" stroke-width=".7" stroke-linecap="round"/>`; }
+  return o;
+}
+function snSnakeSVG(A, B, idx){
+  const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy), nx=-dy/len, ny=dx/len, amp=Math.min(7, len*.2)*(idx%2?1:-1);
+  const d = `M${A.x},${A.y} C${A.x+dx*.25+nx*amp},${A.y+dy*.25+ny*amp} ${A.x+dx*.75-nx*amp},${A.y+dy*.75-ny*amp} ${B.x},${B.y}`;
+  const col = SN_SNAKE_COL[idx % SN_SNAKE_COL.length];
+  return `<path d="${d}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3.2" stroke-linecap="round" transform="translate(.4,.6)"/>`+
+    `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>`+
+    `<path d="${d}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1" stroke-dasharray="1.1 2.2" stroke-linecap="round"/>`+
+    `<circle cx="${B.x}" cy="${B.y}" r=".9" fill="${col}"/>`+
+    `<circle cx="${A.x}" cy="${A.y}" r="2.5" fill="${col}"/>`+
+    `<circle cx="${A.x-1}" cy="${A.y-.7}" r=".65" fill="#fff"/><circle cx="${A.x+1}" cy="${A.y-.7}" r=".65" fill="#fff"/>`+
+    `<circle cx="${A.x-1}" cy="${A.y-.6}" r=".3" fill="#000"/><circle cx="${A.x+1}" cy="${A.y-.6}" r=".3" fill="#000"/>`+
+    `<path d="M${A.x},${A.y+2.4} v1.4 m0,0 l-.6,.7 m.6,-.7 l.6,.7" stroke="#ef4444" stroke-width=".35" fill="none" stroke-linecap="round"/>`;
+}
+function snBoardSVG(){
+  let g = '';
+  for (let n=1; n<=100; n++) {
+    const {x,y}=snXY(n), r=Math.floor((n-1)/10), k=(n-1)%10, col=r%2?9-k:k;
+    g += `<rect x="${x-5}" y="${y-5}" width="10" height="10" fill="${n===100?'#fbbf24':(r+col)%2?'#e0f2fe':'#fef9c3'}"/>`+
+         `<text x="${x-4.3}" y="${y-2.2}" font-size="2.7" fill="#64748b" font-family="system-ui,sans-serif">${fa(n)}</text>`;
+  }
+  const fin=snXY(100); g += `<text x="${fin.x+1.2}" y="${fin.y+3.6}" font-size="5.2" text-anchor="middle">🏁</text>`;
+  Object.entries(SN_L).forEach(([a,b]) => { g += snLadderSVG(snXY(+a), snXY(b)); });
+  Object.entries(SN_S).forEach(([a,b],i) => { g += snSnakeSVG(snXY(+a), snXY(b), i); });
+  g += `<rect x="0" y="100" width="100" height="8" fill="#0f172a"/><text x="96" y="105.4" font-size="3" fill="#94a3b8" text-anchor="end" font-family="system-ui,sans-serif">شروع ◂</text>`;
+  return `<svg viewBox="0 0 100 108" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">${g}</svg>`;
+}
+function snCoord(i){
+  const pl = SN.players[i];
+  if (pl.pos <= 0) return {x:8+i*8, y:104};
+  const c = snXY(pl.pos), same = SN.players.map((q,j)=>q.pos===pl.pos?j:-1).filter(j=>j>=0);
+  if (same.length > 1) { const o=[[-2,-2],[2,-2],[-2,2],[2,2]][same.indexOf(i)]; return {x:c.x+o[0], y:c.y+o[1]}; }
+  return c;
+}
+function snPlaceAll(){
+  SN.players.forEach((_,i) => { const el=$('#sn-t'+i); if(!el) return; const c=snCoord(i); el.style.left=c.x+'%'; el.style.top=(c.y/108*100)+'%'; });
+}
+function snHud(){
+  const g=SN; if(!g || !$('#sn-hud')) return;
+  const cur=g.players[g.turn];
+  $('#sn-hud').innerHTML = g.players.map((p,i)=>`<div class="sn-pl ${!g.over&&i===g.turn?'on':''}" style="--c:${SN_COL[i]}"><i></i><div>${esc(p.name)}<br><b>${p.pos?fa(p.pos):'شروع'}</b></div></div>`).join('');
+  g.players.forEach((_,i)=>{ const el=$('#sn-t'+i); if(el) el.classList.toggle('act', !g.over && i===g.turn); });
+  $('#sn-msg').innerHTML = `${esc(g.msg)}${g.over?'':`<br><b>${cur.bot?'نوبتِ '+esc(cur.name)+' …':'نوبتِ '+esc(cur.name)+' 🎲'}</b>`}`;
+  const b=$('#sn-roll'); if(b) b.disabled = g.busy || g.over || !!cur.bot;
+}
+function snSave(){ if(SN && !SN.over) snLS.set('sn_save',{players:SN.players,turn:SN.turn,mode:SN.mode,six:SN.six}); }
+
+function snSetup(){
+  FUN.game='snakes'; SN=null;
+  const st=snLS.get('sn_stats')||{w:0,l:0,best:0}, sv=snLS.get('sn_save');
+  const modes=[['bot','🤖 با ربات'],['p2','👥 دو نفره'],['p3','👥 سه نفره'],['p4','👥 چهار نفره'],['solo','🧑 تک‌نفره']];
+  view.innerHTML = `<button class="chip" id="fn-back">→ همه‌ی بازی‌ها</button><div class="sn-wrap"><div class="card" style="text-align:center">
+    <div style="font-size:54px">🐍🪜</div><h3 style="margin:4px 0 6px">مارپله</h3>
+    <div class="s">اول به ۱۰۰ برسه می‌بره (رسیدنِ دقیق لازمه). پله بالا می‌بره، مار پایین می‌ندازه، و اگه روی مهره‌ی حریف بیفتی برمی‌گرده اول!</div>
+    <div class="lbl" style="margin-top:12px">حالتِ بازی</div>
+    <div class="chips" style="justify-content:center">${modes.map(([k,l])=>`<button class="chip ${SN_CFG.mode===k?'on':''}" data-snm="${k}">${l}</button>`).join('')}</div>
+    <div class="chips" style="justify-content:center;margin-top:8px"><button class="chip ${SN_CFG.six?'on':''}" data-snopt="six">🎲 شش = نوبتِ اضافه</button><button class="chip ${SN_CFG.sound?'on':''}" data-snopt="sound">🔊 صدا</button></div>
+    <button class="btn" id="sn-start" style="margin-top:14px">▶️ شروعِ بازی</button>
+    ${sv?'<button class="chip" id="sn-resume" style="margin-top:10px">⏯ ادامه‌ی بازیِ ذخیره‌شده</button>':''}
+    <div class="s" style="margin-top:12px">🏆 در برابرِ ربات: ${fa(st.w)} برد · ${fa(st.l)} باخت${st.best?` · رکوردِ تک‌نفره: ${fa(st.best)} پرتاب`:''}</div>
+  </div></div>`;
+}
+function snNew(){
+  const m=SN_CFG.mode; let players;
+  if (m==='bot') players=[{name:'تو'},{name:'ربات 🤖',bot:true}];
+  else if (m==='solo') players=[{name:'تو'}];
+  else players=Array.from({length:+m[1]},(_,i)=>({name:'بازیکن '+fa(i+1)}));
+  players.forEach(p=>{ p.pos=0; p.rolls=0; });
+  snBegin({players,turn:0,mode:m,six:SN_CFG.six});
+}
+function snBegin(g){
+  SN={id:Date.now(),players:g.players,turn:g.turn||0,mode:g.mode,six:g.six,busy:false,over:false,botWait:false,msg:'تاس رو بنداز و برو به سمتِ ۱۰۰ 🏁'};
+  view.innerHTML = `<button class="chip" id="fn-back">→ همه‌ی بازی‌ها</button><div class="sn-wrap"><div class="sn-hud" id="sn-hud"></div>
+    <div class="sn-board" id="sn-board">${snBoardSVG()}${SN.players.map((_,i)=>`<div class="sn-tok" id="sn-t${i}" style="--c:${SN_COL[i]}"></div>`).join('')}</div>
+    <div class="sn-ctl"><div class="sn-die" id="sn-die" data-snroll>${snDie(1)}</div><div class="sn-msg" id="sn-msg"></div></div>
+    <button class="btn sn-roll" id="sn-roll">🎲 بنداز</button>
+    <div class="frow" style="margin-top:10px"><button class="chip" id="sn-quit">⏸ خروج (بازی ذخیره می‌شه)</button></div></div>`;
+  snPlaceAll(); snHud(); snKick();
+}
+function snKick(){
+  const g=SN; if(!g||g.over||g.busy||g.botWait||!g.players[g.turn].bot) return;
+  const id=g.id; g.botWait=true;
+  setTimeout(()=>{ if(snAlive(id)){ g.botWait=false; snRoll(); } }, 900);
+}
+async function snMove(p, v, id){
+  const g=SN, i=g.players.indexOf(p), el=$('#sn-t'+i), target=p.pos+v;
+  if (target>100) { g.msg=`${p.name}: 🎲 ${fa(v)} → بیشتر از ۱۰۰ می‌شد؛ همین‌جا موند`; snHud(); snBeep(150,.2,'sawtooth'); await snSleep(650); return; }
+  for (let c=p.pos+1; c<=target; c++) {
+    p.pos=c; snPlaceAll(); snTick(); snBeep(480+(c%10)*18,.05); await snSleep(190);
+    if (!snAlive(id)) return;
+  }
+  let note=`${p.name}: 🎲 ${fa(v)} → خانه‌ی ${fa(target)}`;
+  const up=SN_L[target], down=SN_S[target];
+  if (up || down) {
+    note += up ? ` 🪜 پله! رفت ${fa(up)}` : ` 🐍 مار! افتاد ${fa(down)}`;
+    g.msg=note; snHud(); await snSleep(380); if(!snAlive(id)) return;
+    el.classList.add('jump'); p.pos=up||down; snPlaceAll();
+    (up?[520,660,820]:[420,300,190]).forEach((f,k)=>setTimeout(()=>snBeep(f,.16,'triangle',.06),k*170));
+    haptic(up?'success':'error'); await snSleep(850); el.classList.remove('jump');
+    if (!snAlive(id)) return;
+  }
+  g.players.forEach((q,j)=>{
+    if (q!==p && q.pos===p.pos && p.pos>0 && p.pos<100) {
+      q.pos=0; note+=` 💥 ${q.name} برگشت اول!`;
+      const e=$('#sn-t'+j); if(e){ e.classList.add('hit'); setTimeout(()=>e.classList.remove('hit'),500); }
+      snBeep(200,.25,'square',.05);
+    }
+  });
+  snPlaceAll(); g.msg=note; snHud();
+}
+async function snRoll(){
+  const g=SN; if(!g||g.busy||g.over) return;
+  const id=g.id, p=g.players[g.turn]; g.busy=true; snHud();
+  const die=$('#sn-die'), v=1+Math.floor(Math.random()*6);
+  die.classList.add('rolling');
+  for (let i=0;i<8;i++){ if(!snAlive(id)) return; die.innerHTML=snDie(1+Math.floor(Math.random()*6)); snBeep(260+i*35,.04,'square',.02); await snSleep(80); }
+  if(!snAlive(id)) return;
+  die.classList.remove('rolling'); die.innerHTML=snDie(v); p.rolls++;
+  await snMove(p, v, id); if(!snAlive(id)) return;
+  if (p.pos>=100) return snWin(p);
+  if (g.six && v===6) g.msg+=' · 🎉 شش آوردی، دوباره!';
+  else g.turn=(g.turn+1)%g.players.length;
+  g.busy=false; snSave(); snHud(); snKick();
+}
+function snConfetti(){
+  const cols=[...SN_COL,'#fbbf24','#a855f7'];
+  for (let i=0;i<70;i++){ const d=document.createElement('div'); d.className='sn-cf'; d.style.left=Math.random()*100+'vw'; d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(2+Math.random()*2.2)+'s'; d.style.animationDelay=(Math.random()*.6)+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),5400); }
+}
+function snWin(p){
+  const g=SN; g.over=true; g.busy=false; snLS.del('sn_save'); snHud();
+  const st=snLS.get('sn_stats')||{w:0,l:0,best:0};
+  if (g.mode==='bot') { p.bot ? st.l++ : st.w++; }
+  else if (g.mode==='solo' && (!st.best || p.rolls<st.best)) st.best=p.rolls;
+  snLS.set('sn_stats',st);
+  const lost = !!p.bot;
+  FUN.last = `🐍 مارپله — ${lost?'ربات':p.name} برنده شد! (${p.rolls} پرتاب)`;
+  if (!lost) { snConfetti(); [523,659,784,1046].forEach((f,k)=>setTimeout(()=>snBeep(f,.2,'triangle',.07),k*150)); haptic('success'); }
+  else { snBeep(220,.4,'sawtooth',.05); haptic('error'); }
+  view.insertAdjacentHTML('beforeend', `<div class="sn-win" id="sn-win"><div class="card"><div class="big">${lost?'😅':'🏆'}</div>
+    <h3>${lost?'ربات برد!':esc(p.name)+' برنده شد!'}</h3><div class="s">${fa(p.rolls)} پرتاب تا رسیدن به ۱۰۰</div>
+    <button class="btn" id="sn-again" style="margin-top:14px">🔄 بازیِ دوباره</button>
+    <div class="frow" style="justify-content:center;margin-top:10px"><button class="chip" id="fn-send">📤 ارسال به چت</button><button class="chip" id="sn-menu">منو</button></div></div></div>`);
+}
+
+const LOADERS={home:loadHome,tasks:loadTasks,ai:loadAI,cmds:loadCmds,more:loadMore,notes:loadNotes,reminders:loadReminders,settings:loadSettings,alerts:loadAlerts,stats:loadStats,status:loadStatus,tools:loadTools,autopost:loadAutopost,assistant:loadAssistant,digest:loadDigest,style:loadStyle,guard:loadGuard,tracker:loadTracker,backup:loadBackup,send:loadSend,recurring:loadRecurring,memory:loadMemory,plugins:loadPlugins,copych:loadCopych,fun:loadFun};
+
+/* ================= صفحات نسخه‌ی ۲ (مرکز کنترل) ================= */
+Object.assign(ERR, {
+  nonce_required:'برای این عملیات حساس باید دوباره تلاش کنی.', payload_too_large:'حجم درخواست زیاد است.', timeout:'سرور دیر جواب داد؛ دوباره امتحان کن.',
+  telegram_forbidden:'تلگرام اجازه‌ی این کار را نمی‌دهد (دسترسی/ادمین).', telegram_invalid:'چت یا پیام نامعتبر است.', telegram_error:'خطا از سمت تلگرام.',
+  flood_wait:'تلگرام موقتاً محدود کرده؛ کمی بعد دوباره امتحان کن.', not_modified:'متن تغییری نکرده است.', query_too_short:'حداقل ۲ نویسه بنویس.',
+  invalid_name:'نام نامعتبر است (حداکثر ۶۴ نویسه).', invalid_event:'رویداد نامعتبر است.', invalid_action:'عملیات نامعتبر است.', value_required:'این عملیات مقدار می‌خواهد.',
+  invalid_guard_value:'مقدار guard باید مثل spam:on باشد (link/porn/spam/profanity).', invalid_condition:'شرط باید «کلمه in message» یا «sender_id == عدد» یا «chat_id == عدد» باشد.',
+  invalid_value:'مقدار بیش‌ازحد بلند است.', too_many_rules:'تعداد قوانین به سقف رسیده.', confirmation_required:'تأیید لازم است.', invalid_backup:'این بکاپ معتبر نیست.',
+  not_found:'پیدا نشد.', invalid_model:'مدل نامعتبر است.', invalid_temperature:'دمای نامعتبر (۰ تا ۲).', invalid_max_tokens:'حداکثر توکن نامعتبر است.', invalid_messages:'پیام نامعتبر است.'
+});
+const nowrap = s => `<span class="ltr" style="unicode-bidi:isolate">${s}</span>`;
+const empty = (ic, t) => `<div class="empty"><span class="big">${ic}</span>${t}</div>`;
+const meter = p => `<div class="bar ${p>=90?'bad':p>=75?'warn':''}"><i style="width:${Math.max(0,Math.min(100,p||0))}%"></i></div>`;
+const fBytes = n => n==null ? '—' : n>=2**30 ? (n/2**30).toFixed(1)+' GB' : n>=2**20 ? (n/2**20).toFixed(0)+' MB' : Math.max(1,Math.round(n/1024))+' KB';
+const fUp = s => { const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?fa(d)+' روز ':'')+(h||d?fa(h)+' ساعت ':'')+fa(m)+' دقیقه'; };
+const debounce = (fn, ms=350) => { let t; return (...a) => { clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; };
+const typeIc = {user:'👤', group:'👥', channel:'📢'};
+const fTime = ts => fmtDT(new Date(ts*1000).toISOString());
+const bars = (arr, key, lab) => { const mx=Math.max(1,...arr.map(x=>x[key])); return `<div class="chart">${arr.map(x=>`<div class="b" style="height:${Math.max(2,x[key]/mx*100)}%" data-v="${fa(x[key])} · ${esc(x[lab])}"></div>`).join('')}</div><div class="cx"><span>${esc(arr[0]?.[lab]||'')}</span><span>${esc(arr[arr.length-1]?.[lab]||'')}</span></div>`; };
+const hbars = (rows, nameK, valK) => { const mx=Math.max(1,...rows.map(r=>r[valK])); return rows.length ? rows.map(r=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(r[nameK])}</span><span class="lbl">${fa(r[valK])}</span></div><div class="bar"><i style="width:${r[valK]/mx*100}%"></i></div></div>`).join('') : '<div class="lbl">داده‌ای نیست</div>'; };
+async function downloadJSON(path, fallbackName){
+  const r = await fetch(path, {headers:{'X-Init-Data':(tg&&tg.initData)||''}});
+  if (!r.ok) throw new Error('دانلود ناموفق بود ('+r.status+')');
+  const blob = await r.blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fallbackName; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- خانه: منابع و خطاهای اخیر ---------- */
+const _loadHome = LOADERS.home;
+LOADERS.home = async () => {
+  await _loadHome();
+  if (cur !== 'home') return;
+  try {
+    const [sys, an] = await Promise.all([api('/api/system'), api('/api/ai/info').catch(()=>null)]);
+    if (cur !== 'home') return;
+    const m = sys.mem, d = sys.disk, c = sys.cpu;
+    view.insertAdjacentHTML('beforeend', `
+      <div class="sec"><span>🖥 منابع سیستم</span><button class="btn sm ghost" data-go="monitor">جزئیات</button></div>
+      <div class="card">
+        <div class="lbl">پردازنده ${c.percent!=null?fa(c.percent)+'٪':'—'}</div>${meter(c.percent||0)}
+        <div class="lbl" style="margin-top:8px">حافظه ${m?fa(m.percent)+'٪ · '+fBytes(m.used)+' از '+fBytes(m.total):'—'}</div>${meter(m?m.percent:0)}
+        <div class="lbl" style="margin-top:8px">دیسک ${d?fa(d.percent)+'٪':'—'}</div>${meter(d?d.percent:0)}
+      </div>
+      ${an?`<div class="sec"><span>🧠 هوش مصنوعی</span><button class="btn sm ghost" data-go="prefs">تنظیمات</button></div><div class="card"><div class="frow" style="justify-content:space-between"><span>${an.configured?'<span class="badge ok">متصل</span>':'<span class="badge bad">غیرفعال</span>'} ${esc(an.model)}</span><span class="lbl">${fa(an.usage.requests)} درخواست · ${fa(an.usage.prompt_tokens+an.usage.completion_tokens)} توکن</span></div></div>`:''}`);
+  } catch (e) { /* بخش اضافه‌ی خانه؛ خطا نباید صفحه را خراب کند */ }
+};
+
+/* ---------- بیشتر (منوی کامل) ---------- */
+LOADERS.more = () => {
+  const t=(g,ic,l,d)=>`<button class="tile" data-go="${g}"><div class="ic">${ic}</div><div class="l" style="color:var(--text);font-size:14px">${l}</div><div class="l">${d}</div></button>`;
+  const sec=(n,h)=>`<div class="sec"><span>${n}</span></div><div class="grid g2">${h}</div>`;
+  view.innerHTML =
+    sec('💬 تلگرام', t('chats','💬','چت‌ها','پیام‌ها، پین، فوروارد')+t('search','🔎','جستجوی سراسری','همه‌ی بخش‌ها')+t('send','✉️','ارسال پیام','فوری یا زمان‌بندی')+t('recurring','🔁','تکرارشونده','هر N دقیقه / روزانه')+t('reminders','🔔','یادآورها','زمان‌بندی پیام')+t('autopost','📣','ارسال خودکار','پست دوره‌ای')+t('digest','🌙','خلاصه‌ی روزانه','گزارش شبانه'))+
+    sec('📋 شخصی', t('notes','📝','یادداشت‌ها','ذخیره و ویرایش')+t('memory','🧠','حافظه‌ی AI','آموخته‌های هوش مصنوعی')+t('prices','💱','قیمت لحظه‌ای','دلار، طلا، سکه')+t('alerts','💹','هشدار قیمت','دلار، سکه، طلا')+t('cmds','🧩','دستورات','راهنما و کپی'))+
+    sec('⚡ هوشمندسازی', t('automation','⚡','اتوماسیون','محرک ← شرط ← عمل')+t('assistant','🤖','منشی','پاسخ خودکار')+t('style','🎨','فونت و ساعت','ظاهر پروفایل')+t('notifs','📨','قوانین اعلان','محرک‌های اطلاع‌رسانی'))+
+    sec('🛡 گروه و کانال', t('guard','🛡','محافظ گروه','فیلتر، قفل، اخطار')+t('tracker','🕵️','ردیاب','ویرایش/حذف پیام')+t('copych','📦','کپی کانال','انتقال پست‌ها به کانال دیگر'))+
+    sec('🎉 سرگرمی', t('fun','🎉','سرگرمی','تاس، فال، کوییز، اسلات…'))+
+    sec('🖥 سیستم', t('analytics','📈','تحلیل و گزارش','نمودارها')+t('monitor','🖥','پایش سیستم','منابع و لاگ')+t('status','🩺','وضعیت سرویس‌ها','سلامت')+t('stats','📊','آمار','دستورها و چت‌ها')+t('backup','💾','پشتیبان‌گیری','بکاپ و بازیابی')+t('plugins','🧩','پلاگین‌ها','داخلی و نصب‌شده')+t('settings','⚙️','تنظیمات','سوییچ‌ها')+t('prefs','🎛','ظاهر و پیشرفته','تم، AI، ممیزی')+t('tools','🧰','ابزارک‌ها','رمز، هش، تاریخ'));
+};
+
+/* ---------- چت‌ها ---------- */
+let chKind='any', chQ='', chOff=0, chItems=[], chTotal=0, curChat=null;
+async function loadChats(){
+  chOff=0; chItems=[];
+  view.innerHTML = `<input class="input" id="ch-q" placeholder="🔎 جستجوی چت، برچسب یا یادداشت…" value="${esc(chQ)}" autocomplete="off">
+    <div class="chips" style="margin-top:8px">${[['any','همه'],['fav','⭐ موردعلاقه'],['user','👤 خصوصی'],['group','👥 گروه'],['channel','📢 کانال']].map(([k,l])=>`<button class="chip ${chKind===k?'on':''}" data-chk="${k}">${l}</button>`).join('')}</div><div id="ch-list">${loading}</div>`;
+  await fetchChats(false);
+}
+async function fetchChats(append){
+  const L = $('#ch-list'); if (!L) return;
+  try {
+    const d = await api(`/api/chats?kind=${chKind}&q=${encodeURIComponent(chQ)}&limit=40&offset=${chOff}`);
+    chItems = append ? chItems.concat(d.items) : d.items; chTotal = d.total; chOff = chItems.length;
+    L.innerHTML = chItems.length ? chItems.map(c=>`<div class="row" data-chat="${c.id}" data-title="${esc(c.title)}" style="cursor:pointer"><div style="font-size:22px">${typeIc[c.type]||'💬'}</div><div class="body"><div class="t">${c.fav?'⭐ ':''}${c.pinned?'📌 ':''}${esc(c.title)}</div><div class="s">${c.username?nowrap('@'+esc(c.username))+' · ':''}${c.label?`<span class="badge">${esc(c.label)}</span> `:''}${c.date?rel(c.date):''}</div></div>${c.unread?`<span class="badge warn">${fa(c.unread)}</span>`:''}</div>`).join('')
+      + (chItems.length < chTotal ? `<button class="btn ghost" id="ch-more" style="width:100%">بیشتر (${fa(chTotal-chItems.length)} چت دیگر)</button>` : '')
+      : empty('💬','چتی پیدا نشد');
+  } catch (e) { L.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+let msgBefore=null, msgFilter='', msgQ='', msgItems=[], replyTo=null;
+function openChat(id, title){ curChat={id,title}; msgBefore=null; msgFilter=''; msgQ=''; replyTo=null; go('chat'); }
+async function loadChat(){
+  if (!curChat) return go('chats');
+  PAGES.chat.t = curChat.title;
+  renderHeader();
+  view.innerHTML = `<div class="frow"><input class="input" id="m-q" placeholder="🔎 جستجو در این چت…" autocomplete="off"><button class="iconbtn" id="m-fav" aria-label="موردعلاقه">☆</button><button class="iconbtn" id="m-meta" aria-label="برچسب">🏷</button></div>
+    <div class="chips" style="margin-top:8px">${[['','همه'],['pinned','📌 پین‌شده'],['photo','🖼 عکس'],['video','🎬 ویدیو'],['file','📎 فایل'],['voice','🎙 صدا'],['url','🔗 لینک']].map(([k,l])=>`<button class="chip ${msgFilter===k?'on':''}" data-mf="${k}">${l}</button>`).join('')}</div>
+    <div id="m-list">${loading}</div><div id="m-reply"></div>
+    <div class="composer"><textarea class="input" id="m-in" rows="1" placeholder="پیام…"></textarea><button class="btn" id="m-send">ارسال</button></div>`;
+  msgItems = []; msgBefore = null;
+  api('/api/chats/'+curChat.id).then(i=>{ curChat.fav=i.fav; curChat.label=i.label; curChat.note=i.note; const b=$('#m-fav'); if(b) b.textContent=i.fav?'⭐':'☆'; }).catch(()=>{});
+  await fetchMsgs(false);
+}
+async function fetchMsgs(older){
+  const L=$('#m-list'); if(!L) return;
+  let qs = `limit=30${older&&msgBefore?'&before='+msgBefore:''}${msgQ?'&q='+encodeURIComponent(msgQ):''}`;
+  if (msgFilter==='pinned') qs+='&pinned=1'; else if (msgFilter) qs+='&media='+msgFilter;
+  try {
+    const d = await api(`/api/chats/${curChat.id}/messages?${qs}`);
+    msgItems = older ? msgItems.concat(d.items) : d.items; msgBefore = d.next_before;
+    const html = msgItems.slice().reverse().map(m=>`<div class="msgrow ${m.out?'me':''}" data-mid="${m.id}" style="${m.out?'margin-inline-start:auto':''}"><div class="mh">${esc(m.sender||'')} · ${fmtDT(m.date)}${m.edited?' · ویرایش‌شده':''}${m.pinned?' · 📌':''}${m.reply_to?' · ↩️'+m.reply_to:''}</div>${m.media?`<span class="badge">${esc(m.media)}</span> `:''}${esc(m.text)}</div>`).join('');
+    L.innerHTML = (msgBefore?'<button class="btn ghost sm" id="m-older" style="width:100%;margin-bottom:8px">پیام‌های قدیمی‌تر</button>':'') + (html || empty('💬','پیامی پیدا نشد'));
+    if (!older) window.scrollTo({top:document.body.scrollHeight});
+  } catch (e) { L.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+function msgSheet(mid){
+  const m = msgItems.find(x=>x.id===mid); if(!m) return;
+  openSheet(`<h3>پیام ${fa(mid)}</h3><div class="note" style="max-height:110px;overflow:auto;white-space:pre-wrap">${esc(m.text||'(بدون متن)')}</div>
+    <div class="grid"><button class="row" data-ma="copy" data-mid="${mid}">📋 کپی متن</button><button class="row" data-ma="reply" data-mid="${mid}">↩️ پاسخ</button>
+    ${m.out?`<button class="row" data-ma="edit" data-mid="${mid}">✏️ ویرایش</button>`:''}
+    <button class="row" data-ma="pin" data-mid="${mid}">📌 ${m.pinned?'برداشتن پین':'پین‌کردن'}</button><button class="row" data-ma="fwd" data-mid="${mid}">➡️ فوروارد…</button>
+    <button class="row" data-ma="del" data-mid="${mid}" style="color:var(--bad)">🗑 حذف برای همه</button></div>`);
+}
+
+/* ---------- جستجوی سراسری ---------- */
+let srQ='', srType='';
+const SR_LABEL={tasks:'✅ کارها',notes:'📝 یادداشت‌ها',memories:'🧠 حافظه',commands:'🧩 دستورات',rules:'⚡ قوانین',messages:'💬 پیام‌های ایندکس‌شده',logs:'🧾 لاگ‌ها',chats:'👥 چت‌ها'};
+function loadSearch(){
+  view.innerHTML = `<input class="input" id="sr-q" placeholder="🔎 در کارها، یادداشت‌ها، حافظه، دستورات، پیام‌ها، لاگ‌ها…" value="${esc(srQ)}" autocomplete="off">
+    <div class="chips" style="margin-top:8px"><button class="chip ${!srType?'on':''}" data-srt="">همه</button>${Object.entries(SR_LABEL).map(([k,l])=>`<button class="chip ${srType===k?'on':''}" data-srt="${k}">${l}</button>`).join('')}</div><div id="sr-out"></div>`;
+  $('#sr-q').focus(); if (srQ.length>=2) runSearch();
+}
+async function runSearch(more){
+  const out=$('#sr-out'); if(!out) return;
+  if (srQ.trim().length<2) { out.innerHTML = empty('🔎','حداقل ۲ نویسه بنویس'); return; }
+  if (!more) out.innerHTML = loading;
+  try {
+    const off = more ? +more : 0;
+    const d = await api(`/api/search?q=${encodeURIComponent(srQ.trim())}${srType?'&type='+srType+'&offset='+off:''}`);
+    const render = (k, r) => r.items.map(i => {
+      if (k==='tasks') return `<div class="row" data-go="tasks"><div class="body"><div class="t">${i.done?'✔ ':''}${esc(i.text)}</div></div></div>`;
+      if (k==='notes') return `<div class="row" data-go="notes"><div class="body"><div class="t">${esc(i.key)}</div><div class="s">${esc(i.text)}</div></div></div>`;
+      if (k==='memories') return `<div class="row" data-go="memory"><div class="body"><div class="t">${esc(i.key)} <span class="badge">${esc(i.category)}</span></div><div class="s">${esc(i.value)}</div></div></div>`;
+      if (k==='commands') return `<div class="row cmd" data-cmd="${esc(i.cmd)}"><div class="body"><code>${esc(i.cmd)}</code><span class="args">${esc(i.args)}</span><div class="d">${esc(i.desc)}</div></div></div>`;
+      if (k==='rules') return `<div class="row" data-go="automation"><div class="body"><div class="t">${esc(i.name)}</div><div class="s">${esc(i.event)} ← ${esc(i.action)} ${i.enabled?'':'· غیرفعال'}</div></div></div>`;
+      if (k==='messages') return `<div class="row" data-chat="${i.chat_id}" data-title="${esc(i.chat)}" style="cursor:pointer"><div class="body"><div class="t">${esc(i.text)}</div><div class="s">${esc(i.chat)} · ${i.date?fmtDT(i.date):''}</div></div></div>`;
+      if (k==='logs') return `<div class="log ${esc(i.level)}">${esc(i.level)} ${esc(i.logger)}: ${esc(i.msg)}</div>`;
+      if (k==='chats') return `<div class="row" data-chat="${i.id}" data-title="${esc(i.title)}" style="cursor:pointer"><div style="font-size:20px">${typeIc[i.type]||'💬'}</div><div class="body"><div class="t">${esc(i.title)}</div></div></div>`;
+      return '';
+    }).join('');
+    let html=''; let anyHit=false;
+    for (const [k,r] of Object.entries(d.results)) {
+      if (r.error) { html += `<div class="sec"><span>${SR_LABEL[k]}</span></div><div class="note err">خطا در این بخش</div>`; continue; }
+      if (!r.items.length) continue; anyHit=true;
+      html += `<div class="sec"><span>${SR_LABEL[k]}${r.total!=null?' · '+fa(r.total):''}</span>${!srType?`<button class="btn sm ghost" data-srt="${k}">همه</button>`:''}</div>` + render(k,r);
+      if (srType && (r.total==null ? r.items.length>=30 : off+r.items.length<r.total)) html += `<button class="btn ghost" data-srmore="${off+r.items.length}" style="width:100%">بیشتر</button>`;
+    }
+    const merged = more ? out.innerHTML.replace(/<button class="btn ghost" data-srmore[^>]*>بیشتر<\/button>/,'') + html.replace(/<div class="sec">.*?<\/div>(?=<div class="row|<div class="log)/s,'') : html;
+    out.innerHTML = merged || empty('🕳️','نتیجه‌ای پیدا نشد');
+  } catch (e) { out.innerHTML = `<div class="note err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- اتوماسیون ---------- */
+const EVL={message:'پیام ورودی',schedule:'زمان‌بند',command:'دستور',user_join:'ورود عضو',user_leave:'خروج عضو'};
+const ACL={reply:'پاسخ',ai:'هوش مصنوعی',note:'یادداشت',schedule:'زمان‌بندی',notify:'اعلان',guard:'محافظ گروه',backup:'بکاپ',autopost:'ارسال خودکار'};
+let autoMeta=null, autoRules=[];
+async function loadAutomation(){
+  try {
+    const [d, h] = await Promise.all([api('/api/automation'), api('/api/automation/history')]);
+    autoMeta=d.meta; autoRules=d.items;
+    view.innerHTML = `<div class="frow" style="justify-content:space-between"><span class="lbl">${fa(d.items.length)} قانون</span><button class="btn sm" id="au-new">＋ قانون جدید</button></div>
+      <div class="note" style="margin:8px 0">فعلاً فقط رویداد «پیام ورودی» از منبع خودش اجرا می‌شود؛ قانون‌های دیگر ذخیره می‌شوند ولی هنوز به منبع رویداد وصل نیستند. هر قانون حداکثر هر ۵ ثانیه روی یک چت اجرا می‌شود.</div>
+      ${d.items.length ? d.items.map(r=>`<div class="card" style="margin-bottom:10px"><div class="frow" style="justify-content:space-between"><b>${esc(r.name)}</b><span class="frow">${r.live?'':'<span class="badge warn">غیرفعال‌شونده</span>'}${sw('/api/automation/'+r.id+'/toggle','enabled',r.enabled)}</span></div>
+        <div class="flow" style="margin:8px 0"><div class="nd"><b>محرک</b>${esc(EVL[r.event_type]||r.event_type)}</div><span class="ar">←</span><div class="nd"><b>شرط</b>${r.condition?`<span class="ltr" style="unicode-bidi:isolate">${esc(r.condition)}</span>`:'همیشه'}</div><span class="ar">←</span><div class="nd"><b>عمل</b>${esc(ACL[r.action_type]||r.action_type)}${r.action_value?`<div class="s lbl" style="word-break:break-word">${esc(r.action_value.slice(0,60))}</div>`:''}</div></div>
+        <div class="frow"><button class="btn sm ghost" data-au-edit="${r.id}">✏️ ویرایش</button><button class="btn sm ghost" data-au-del="${r.id}" style="color:var(--bad)">🗑 حذف</button></div></div>`).join('') : empty('⚡','هنوز قانونی نساخته‌ای')}
+      <div class="sec"><span>🧾 تاریخچه‌ی اجرا (از آخرین ری‌استارت)</span></div>
+      ${h.items.length ? h.items.slice(0,30).map(e=>`<div class="row"><span class="dot ${e.ok?'':'bad'}"></span><div class="body"><div class="t">${esc(e.name)} <span class="badge">${esc(ACL[e.action]||e.action)}</span></div><div class="s">${fTime(e.ts)}${e.error?' · '+esc(e.error):''}</div></div></div>`).join('') : '<div class="lbl">هنوز اجرایی ثبت نشده.</div>'}`;
+  } catch (e) { showErr(e); }
+}
+function ruleSheet(r){
+  const m=autoMeta; r=r||{event_type:'message',action_type:'reply',enabled:true,priority:0};
+  openSheet(`<h3>${r.id?'ویرایش':'قانون جدید'}</h3><div class="form">
+    <input class="input" id="ru-name" placeholder="نام قانون" maxlength="64" value="${esc(r.name||'')}">
+    <label class="lbl">رویداد (محرک)</label><select class="input" id="ru-ev">${m.events.map(e=>`<option value="${e}" ${r.event_type===e?'selected':''}>${esc(EVL[e])}${m.live_events.includes(e)?'':' (هنوز وصل نیست)'}</option>`).join('')}</select>
+    <label class="lbl">شرط (اختیاری): «کلمه in message» یا «sender_id == 123» یا «chat_id == 456»</label><input class="input ltr" id="ru-cond" placeholder="سلام in message" value="${esc(r.condition||'')}">
+    <label class="lbl">عمل</label><select class="input" id="ru-ac">${m.actions.map(a=>`<option value="${a}" ${r.action_type===a?'selected':''}>${esc(ACL[a])}</option>`).join('')}</select>
+    <label class="lbl" id="ru-hint">مقدار عمل (guard: مثل spam:on · backup/autopost: خالی)</label><textarea class="input" id="ru-val" maxlength="1000">${esc(r.action_value||'')}</textarea>
+    <div class="frow"><button class="btn" id="ru-save" data-id="${r.id||''}" style="flex:1">ذخیره</button><button class="btn ghost" id="ru-cancel">انصراف</button></div></div>`);
+}
+
+/* ---------- پایش سیستم ---------- */
+let monLevel='', monQ='';
+async function loadMonitor(){
+  view.innerHTML = `<div id="mon-top">${loading}</div><div class="sec"><span>🧾 لاگ برنامه</span></div>
+    <div class="chips">${[['','همه'],['WARNING','هشدار+'],['ERROR','خطا']].map(([k,l])=>`<button class="chip ${monLevel===k?'on':''}" data-ml="${k}">${l}</button>`).join('')}</div>
+    <input class="input" id="mon-q" placeholder="جستجو در لاگ…" value="${esc(monQ)}" autocomplete="off" style="margin-bottom:8px"><div id="mon-logs"></div>`;
+  await refreshMonitor();
+  window._pt = setInterval(() => { if (!document.hidden && cur==='monitor') refreshMonitor(); }, 5000);
+}
+async function refreshMonitor(){
+  try {
+    const [s, st, lg] = await Promise.all([api('/api/system'), api('/api/status').catch(()=>null), api(`/api/logs?limit=80&level=${monLevel}&q=${encodeURIComponent(monQ)}`)]);
+    if (cur!=='monitor') return;
+    const top=$('#mon-top'), lgEl=$('#mon-logs'); if(!top||!lgEl) return;
+    const g=(lbl,p,sub)=>`<div class="card"><div class="frow" style="justify-content:space-between"><b>${lbl}</b><span>${p!=null?fa(p)+'٪':'—'}</span></div>${meter(p||0)}<div class="lbl" style="margin-top:4px">${sub||''}</div></div>`;
+    top.innerHTML = `<div class="grid g2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      ${g('🧮 پردازنده', s.cpu.percent, `${fa(s.cpu.cores||'?')} هسته${s.cpu.load?' · load '+s.cpu.load.map(x=>fa(x)).join(' / '):''}`)}
+      ${g('💾 حافظه', s.mem&&s.mem.percent, s.mem?`${fBytes(s.mem.used)} از ${fBytes(s.mem.total)}`:'')}
+      ${g('📀 دیسک', s.disk&&s.disk.percent, s.disk?`${fBytes(s.disk.used)} از ${fBytes(s.disk.total)}`:'')}
+      <div class="card"><b>⏱ آپتایم</b><div>${fUp(s.uptime_s)}</div><div class="lbl">حافظه‌ی پردازه ${fBytes(s.process.rss)} · ${fa(s.process.threads)} thread</div><div class="lbl">${s.telegram_connected?'<span class="badge ok">تلگرام متصل</span>':'<span class="badge bad">تلگرام قطع</span>'} · منطقه‌ی زمانی UTC${s.timezone_offset>=0?'+':''}${s.timezone_offset}</div></div></div>
+      ${st?`<div class="sec"><span>🩺 سرویس‌ها</span></div>${st.services.map(x=>`<div class="row"><span class="dot ${x.ok?'':'bad'}"></span><div class="body">${esc(x.name)}</div><span class="lbl">${x.kind==='worker'?'کارگر':'سرویس'}</span></div>`).join('')}`:''}`;
+    lgEl.innerHTML = lg.items.length ? lg.items.map(r=>`<div class="log ${esc(r.level)}"><span style="opacity:.6">${new Date(r.ts*1000).toLocaleTimeString('en-GB')}</span> ${esc(r.level)} ${esc(r.logger.replace('selfbot.',''))}: ${esc(r.msg)}</div>`).join('') : '<div class="lbl">لاگی مطابق فیلتر نیست.</div>';
+  } catch (e) { const t=$('#mon-top'); if (t) t.innerHTML=`<div class="note err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- تحلیل و گزارش ---------- */
+let anDays=14;
+async function loadAnalytics(){
+  try {
+    const a = await api('/api/analytics?days='+anDays);
+    const tot = a.tasks.open + a.tasks.done, pct = tot ? Math.round(a.tasks.done/tot*100) : 0;
+    const tile=(ic,n,l)=>`<div class="tile" style="cursor:default"><div class="ic">${ic}</div><div class="n">${fa(n)}</div><div class="l">${l}</div></div>`;
+    const u=a.ai;
+    view.innerHTML = `<div class="chips">${[7,14,30,90].map(d=>`<button class="chip ${anDays===d?'on':''}" data-and="${d}">${fa(d)} روز</button>`).join('')}</div>
+      <div class="grid g3">${tile('⌨️',a.bot.commands_total,'دستور اجراشده')}${tile('💬',a.bot.messages_total,'پیام پردازش‌شده')}${tile('⚠️',a.bot.errors,'خطای سیستمی')}${tile('🗂',a.index.total,'پیام ایندکس‌شده')}</div>
+      <div class="sec"><span>📨 پیام‌های ایندکس‌شده در ${fa(a.days)} روز اخیر</span></div><div class="card">${a.messages_daily.some(x=>x.count)?bars(a.messages_daily,'count','date'):'<div class="lbl">در این بازه پیامی ایندکس نشده است.</div>'}</div>
+      <div class="sec"><span>✅ کارها</span></div><div class="card"><div class="frow" style="justify-content:space-between"><span>${fa(a.tasks.done)} انجام‌شده از ${fa(tot)}</span><b>${fa(pct)}٪</b></div>${meter(pct)}</div>
+      <div class="sec"><span>⚡ اتوماسیون</span></div><div class="card"><div class="frow" style="justify-content:space-between"><span>${fa(a.automation.enabled)} فعال از ${fa(a.automation.rules)} قانون</span><span class="lbl">${fa(a.automation.runs)} اجرا · ${fa(a.automation.failed)} ناموفق (از آخرین ری‌استارت)</span></div></div>
+      <div class="sec"><span>🧠 هوش مصنوعی (از آخرین ری‌استارت)</span></div><div class="card"><div class="frow" style="justify-content:space-between"><span>${fa(u.requests)} درخواست · ${fa(u.errors)} خطا</span><span class="lbl">${fa(u.prompt_tokens)} ورودی + ${fa(u.completion_tokens)} خروجی توکن</span></div>${u.last_latency_ms?`<div class="lbl">آخرین تأخیر: ${fa(u.last_latency_ms)} میلی‌ثانیه</div>`:''}</div>
+      <div class="sec"><span>🏆 پرکاربردترین دستورها</span></div><div class="card">${hbars(a.bot.top_commands,'name','count')}</div>
+      <div class="sec"><span>💬 فعال‌ترین چت‌ها (ایندکس)</span></div><div class="card">${hbars(a.index.top_chats,'title','count')}</div>
+      <div class="sec"><span>🚀 ارسال خودکار</span></div><div class="card">${fa(a.bot.autopost_ok)} موفق · ${fa(a.bot.autopost_fail)} ناموفق</div>`;
+  } catch (e) { showErr(e); }
+}
+
+/* ---------- قوانین اعلان ---------- */
+async function loadNotifs(){
+  try {
+    const d = await api('/api/notify-rules');
+    view.innerHTML = `<div class="note" style="margin-bottom:10px">ساخت قانون جدید فعلاً از چت تلگرام با دستور <code>${esc('.اعلان')}</code> انجام می‌شود؛ مدیریت (فعال/غیرفعال و حذف) این‌جا.</div>` +
+      (d.items.length ? d.items.map(r=>`<div class="row"><div class="body"><div class="t">${esc(r.name)}</div><div class="s">${esc(r.trigger_type)} ← ${esc(r.action_type)} · ${nowrap(esc(r.trigger_value.slice(0,40)))}</div></div>${sw('/api/notify-rules/'+r.id+'/toggle','enabled',r.enabled)}<button class="ib" data-nr-del="${r.id}">🗑</button></div>`).join('') : empty('📨','قانون اعلانی تعریف نشده'));
+  } catch (e) { showErr(e); }
+}
+
+/* ---------- بکاپ و بازیابی ---------- */
+async function loadBackup2(){
+  view.innerHTML = loading;
+  try {
+    const [info, list] = await Promise.all([api('/api/backup/info'), api('/api/backup/list').catch(e=>({items:[],err:e.message}))]);
+    view.innerHTML = `<div class="card" style="margin-bottom:12px"><b>💾 وضعیت فعلی تنظیمات</b><div class="lbl" style="margin:4px 0">${Object.entries(info.sections).map(([k,v])=>`${esc(k)}: ${fa(v)}`).join(' · ')}</div><div class="lbl">حجم ${fBytes(info.size)} · نسخه‌ی قالب ${fa(info.version)}</div></div>
+      <div class="grid g2" style="grid-template-columns:1fr 1fr"><button class="btn" id="bk-send">📤 ارسال به Saved Messages</button><button class="btn ghost" id="bk-dl">⬇️ دانلود JSON</button></div>
+      <div class="sec"><span>🔍 بررسی صحت فایل بکاپ (بدون هیچ نوشتنی)</span></div><input class="input" type="file" id="bk-file" accept=".json,application/json">
+      <div id="bk-vout"></div>
+      <div class="sec"><span>🗄 بکاپ‌های ذخیره‌شده در Saved Messages</span></div>
+      ${list.err?`<div class="note err">${esc(list.err)}</div>`:''}
+      ${list.items.length ? list.items.map(b=>`<div class="row"><div class="body"><div class="t ltr mono" style="font-size:12px">${esc(b.name)}</div><div class="s">${fmtDT(b.date)} · ${fBytes(b.size)}</div></div><button class="btn sm ghost" data-bk-ver="${b.id}">بررسی</button><button class="btn sm ghost" data-bk-res="${b.id}">♻️</button><button class="ib" data-bk-del="${b.id}">🗑</button></div>`).join('') : (list.err?'':empty('🗄','بکاپی در Saved Messages پیدا نشد'))}
+      <div class="note" style="margin-top:12px">بازیابی پیش از اجرا یک نسخه‌ی ایمنی از وضعیت فعلی به Saved Messages می‌فرستد و فقط با تأیید صریح انجام می‌شود.</div>`;
+  } catch (e) { showErr(e); }
+}
+const vReport = r => `<div class="card" style="margin-top:8px"><div>${r.ok?'<span class="badge ok">معتبر</span>':'<span class="badge bad">نامعتبر</span>'} ${r.version!=null?'نسخه '+fa(r.version):''}</div>${r.problems&&r.problems.length?`<div class="lbl" style="color:var(--bad)">${r.problems.map(esc).join('، ')}</div>`:''}${r.sections?`<div class="lbl">${Object.entries(r.sections).map(([k,v])=>`${esc(k)}: ${fa(v)}`).join(' · ')}</div>`:''}<div class="lbl ltr mono" style="word-break:break-all">sha256 ${esc((r.sha256||'').slice(0,24))}…</div></div>`;
+
+/* ---------- ظاهر و پیشرفته ---------- */
+async function loadPrefs(){
+  try {
+    const [ai, sys, au] = await Promise.all([api('/api/ai/info'), api('/api/system'), api('/api/audit')]);
+    const pref = themePref();
+    view.innerHTML = `<div class="sec"><span>🎨 ظاهر</span></div><div class="chips">${[['auto','🌗 خودکار'],['light','☀️ روشن'],['dark','🌙 تیره']].map(([k,l])=>`<button class="chip ${pref===k?'on':''}" data-th="${k}">${l}</button>`).join('')}</div>
+      <div class="note">زبان: فارسی (راست‌به‌چپ) · منطقه‌ی زمانی ربات: UTC${sys.timezone_offset>=0?'+':''}${sys.timezone_offset} (از متغیر TIMEZONE_OFFSET)</div>
+      <div class="sec"><span>🧠 هوش مصنوعی</span></div><div class="card"><div class="frow" style="justify-content:space-between"><span>${ai.configured?'<span class="badge ok">کلید تنظیم شده</span>':'<span class="badge bad">کلید تنظیم نشده</span>'}</span><span class="lbl ltr">${esc(ai.provider_host)}</span></div>
+        <div style="margin-top:6px">مدل: <span class="ltr mono" style="unicode-bidi:isolate">${esc(ai.model)}</span></div>
+        ${ai.models.length>1?`<div class="lbl">مدل‌های موجود: ${ai.models.map(m=>nowrap(esc(m))).join('، ')}</div>`:''}
+        <div class="lbl">حداکثر توکن ${fa(ai.max_tokens)} · مهلت ${fa(ai.timeout)} ثانیه · ${ai.audio_configured?'صدا فعال':'صدا غیرفعال'}</div>
+        <div class="lbl">مصرف از آخرین ری‌استارت: ${fa(ai.usage.requests)} درخواست · ${fa(ai.usage.errors)} خطا · ${fa(ai.usage.prompt_tokens+ai.usage.completion_tokens)} توکن</div>
+        ${ai.usage.last_error?`<div class="lbl" style="color:var(--bad)">آخرین خطا: ${esc(ai.usage.last_error)}</div>`:''}
+        <div class="frow" style="margin-top:8px"><button class="btn sm" id="ai-test">🔌 تست اتصال</button><span id="ai-test-out" class="lbl"></span></div></div>
+      <div class="note" style="margin-top:8px">${esc(ai.note)}</div>
+      <div class="sec"><span>🔐 امنیت و ممیزی (عملیات تغییردهنده‌ی اخیر)</span></div>
+      ${au.items.length ? au.items.slice(0,25).map(x=>`<div class="log ${x.status>=400?'WARNING':''}">${fTime(x.ts)} ${esc(x.method)} ${esc(x.path)} → ${x.status} (${x.ms}ms)</div>`).join('') : '<div class="lbl">موردی ثبت نشده (از آخرین ری‌استارت).</div>'}`;
+  } catch (e) { showErr(e); }
+}
+
+/* ---------- مرکز هوش مصنوعی (گفتگوهای چندگانه، تنظیمات تولید) ---------- */
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+let convs=[], convId=null, aiBusy2=false, aiCfg={}, aiInfo=null, convQ='';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const curConv=()=>convs.find(c=>c.id===convId);
+const saveConvs=()=>lsSet('sb_convs',convs.slice(0,40).map(c=>({...c,msgs:c.msgs.slice(-60)})));
+async function loadAI2(){
+  convs=lsGet('sb_convs',[]); aiCfg=lsGet('sb_aicfg',{}); 
+  if(!convs.length){ const old=lsGet('sb_chat',[]); convs=[{id:uid(),title:'گفتگوی جدید',msgs:old.filter(m=>m&&m.role),updated:Date.now()}]; }
+  if(!convs.find(c=>c.id===convId)) convId=convs[0].id;
+  try { aiInfo = await api('/api/ai/info'); } catch(e){ aiInfo=null; }
+  drawAI2();
+}
+function drawAI2(){
+  const c=curConv(); if(!c||cur!=='ai') return;
+  const list=convs.filter(x=>!convQ||(x.title+' '+x.msgs.map(m=>m.content).join(' ')).toLowerCase().includes(convQ.toLowerCase()));
+  view.innerHTML = `${aiInfo&&!aiInfo.configured?'<div class="note err" style="margin-bottom:8px">هوش مصنوعی فعال نیست (AI_API_KEY تنظیم نشده).</div>':''}
+    <div class="chips"><button class="chip on" id="ai2-new">＋ جدید</button>${list.map(x=>`<button class="chip ${x.id===convId?'on':''}" data-conv="${x.id}">${esc(x.title.slice(0,22))}</button>`).join('')}</div>
+    <div class="frow"><input class="input" id="ai2-q" placeholder="🔎 جستجو در گفتگوها" value="${esc(convQ)}" autocomplete="off"><button class="iconbtn" id="ai2-cfg" aria-label="تنظیمات">⚙️</button><button class="iconbtn" id="ai2-more" aria-label="مدیریت">⋯</button></div>
+    <div class="chat" id="ai2-chat" style="margin-top:10px">${c.msgs.length?c.msgs.map((m,i)=>`<div class="msg ${m.role==='user'?'u':m.err?'a err':'a'}" data-copy="1">${esc(m.content)}</div>`).join(''):empty('🧠','هر چیزی بپرس')}</div>
+    <div class="composer"><textarea class="input" id="ai2-in" rows="1" placeholder="پیام…"></textarea><button class="btn" id="ai2-send">ارسال</button></div>`;
+  window.scrollTo({top:document.body.scrollHeight});
+}
+async function sendAI2(retry){
+  const c=curConv(); if(!c||aiBusy2) return;
+  const inp=$('#ai2-in'); let text='';
+  if(retry){ while(c.msgs.length&&c.msgs[c.msgs.length-1].role!=='user') c.msgs.pop(); }
+  else { text=inp.value.trim(); if(!text) return; c.msgs.push({role:'user',content:text}); if(c.title==='گفتگوی جدید') c.title=text.slice(0,30); }
+  if(!c.msgs.length) return;
+  aiBusy2=true; c.updated=Date.now(); drawAI2(); $('#ai2-chat').insertAdjacentHTML('beforeend','<div class="msg a"><span class="dots"><span></span><span></span><span></span></span></div>');
+  try {
+    const body={messages:c.msgs.filter(m=>!m.err).map(({role,content})=>({role,content}))};
+    if(aiCfg.model) body.model=aiCfg.model; if(aiCfg.temperature!=null) body.temperature=aiCfg.temperature; if(aiCfg.max_tokens) body.max_tokens=aiCfg.max_tokens; if(aiCfg.system) body.system=aiCfg.system;
+    const r=await api('/api/ai/chat','POST',body); c.msgs.push({role:'assistant',content:r.reply});
+  } catch(e){ c.msgs.push({role:'assistant',content:e.message,err:true}); haptic('error'); }
+  aiBusy2=false; saveConvs(); drawAI2();
+}
+function aiCfgSheet(){
+  const models=(aiInfo&&aiInfo.models)||[];
+  openSheet(`<h3>⚙️ تنظیمات تولید</h3><div class="form">
+    ${models.length?`<label class="lbl">مدل</label><select class="input ltr" id="cf-model"><option value="">پیش‌فرض (${esc(aiInfo.model)})</option>${models.map(m=>`<option ${aiCfg.model===m?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+    <label class="lbl">دما (خلاقیت): <b id="cf-t-v">${aiCfg.temperature!=null?aiCfg.temperature:'پیش‌فرض'}</b></label><input type="range" id="cf-t" min="0" max="2" step="0.1" value="${aiCfg.temperature!=null?aiCfg.temperature:0.7}">
+    <label class="lbl">حداکثر توکن پاسخ (۱۶ تا ۴۰۰۰، خالی=پیش‌فرض)</label><input class="input ltr" id="cf-mt" type="number" min="16" max="4000" value="${aiCfg.max_tokens||''}">
+    <label class="lbl">پیام سیستمی (اختیاری)</label><textarea class="input" id="cf-sys" maxlength="1500">${esc(aiCfg.system||'')}</textarea>
+    <div class="frow"><button class="btn" id="cf-save" style="flex:1">ذخیره</button><button class="btn ghost" id="cf-reset">بازنشانی</button></div></div>`);
+}
+LOADERS.ai = loadAI2;
+
+
+/* ---------- قیمت لحظه‌ای ---------- */
+let prGroup='', prQ='', prData=null;
+const fmtPrice = (v, unit) => v==null ? '—' : (unit==='ریال' ? fa(Math.round(v/10)) + ' تومان' : fa(Number(v.toFixed(2))) + ' ' + unit);
+const chgBadge = it => {
+  if (it.change==null && it.change_pct==null) return '';
+  const up = it.direction==='up', dn = it.direction==='down';
+  const amt = it.change!=null ? fa(Math.abs(it.unit==='ریال'?Math.round(it.change/10):Number(it.change.toFixed(2)))) : '';
+  const pct = it.change_pct!=null ? ` (${fa(Math.abs(it.change_pct))}٪)` : '';
+  return `<span class="badge ${up?'ok':dn?'bad':''}">${up?'▲':dn?'▼':''} ${amt}${pct}</span>`;
+};
+function drawPrices(){
+  const out=$('#pr-out'); if(!out||!prData) return;
+  const q=prQ.trim();
+  const groups=prData.groups.filter(g=>!prGroup||g.title===prGroup).map(g=>({...g,items:g.items.filter(i=>!q||i.label.includes(q))})).filter(g=>g.items.length);
+  out.innerHTML = groups.length ? groups.map(g=>`<div class="sec"><span>${esc(g.emoji)} ${esc(g.title)}</span></div>`+g.items.map(i=>`<div class="row"><div class="body"><div class="t">${esc(i.label)}</div><div class="s">${i.price==null?'در فید موجود نیست':[i.unit==='ریال'?`<div>${fa(i.price)} ریال</div>`:'', i.low!=null&&i.high!=null?`<div>کمینه ${fmtPrice(i.low,i.unit)} · بیشینه ${fmtPrice(i.high,i.unit)}</div>`:'', i.time?`<div>${esc(i.time)}</div>`:''].join('')}</div></div><div style="text-align:end"><div style="font-weight:700">${fmtPrice(i.price,i.unit)}</div>${chgBadge(i)}</div>${i.price!=null?`<button class="ib" data-pr-alert="${esc(i.key)}" aria-label="هشدار قیمت">🔔</button>`:''}</div>`).join('')).join('') : empty('🔎','موردی پیدا نشد');
+  const st=$('#pr-stamp'); if(st) st.innerHTML = `${prData.stale?'<span class="badge warn">قدیمی (فید در دسترس نیست)</span> ':'<span class="dot" style="display:inline-block;margin-inline-end:6px;width:8px;height:8px"></span>'}آخرین به‌روزرسانی ${new Date(prData.fetched_at*1000).toLocaleTimeString('fa-IR')} · منبع ${esc(prData.source)}`;
+}
+async function refreshPrices(){
+  try { prData = await api('/api/prices'); drawPrices(); }
+  catch (e) { const o=$('#pr-out'); if (o && !prData) o.innerHTML=`<div class="note err">${esc(e.message)}</div>`; else if (typeof toast==='function' && prData) toast('به‌روزرسانی قیمت ناموفق بود'); }
+}
+async function loadPrices(){
+  view.innerHTML = `<input class="input" id="pr-q" placeholder="🔎 جستجوی قیمت (دلار، سکه، طلا…)" value="${esc(prQ)}" autocomplete="off">
+    <div class="chips" style="margin-top:8px"><button class="chip ${!prGroup?'on':''}" data-prg="">همه</button>${['ارز','طلا','سکه'].map(g=>`<button class="chip ${prGroup===g?'on':''}" data-prg="${g}">${g}</button>`).join('')}</div>
+    <div class="frow" style="justify-content:space-between;margin-bottom:4px"><span class="lbl" id="pr-stamp"></span><button class="btn sm ghost" id="pr-refresh">↻ تازه‌سازی</button></div>
+    <div id="pr-out">${loading}</div>`;
+  await refreshPrices();
+  window._pt = setInterval(() => { if (!document.hidden && cur==='prices') refreshPrices(); }, 20000);
+}
+document.addEventListener('click', guard(async e => {
+  const c=s=>e.target.closest(s); let el;
+  if ((el=c('[data-prg]'))) { prGroup=el.dataset.prg; document.querySelectorAll('[data-prg]').forEach(b=>b.classList.toggle('on',b===el)); return drawPrices(); }
+  if (c('#pr-refresh')) { await refreshPrices(); return toast('به‌روز شد ✓'); }
+  if ((el=c('[data-pr-alert]'))) { const key=el.dataset.prAlert; await alertSheet(); const sel=$('#al-item'); if (sel) { sel.value=key; sel.dispatchEvent(new Event('change')); } return; }
+}));
+document.addEventListener('input', e => { if (e.target.id==='pr-q') { prQ=e.target.value; drawPrices(); } });
+
+/* نوار قیمت در خانه */
+const _homeWithPrices = LOADERS.home;
+LOADERS.home = async () => {
+  await _homeWithPrices();
+  if (cur !== 'home') return;
+  try {
+    const d = await api('/api/prices'); if (cur !== 'home') return;
+    const pick = ['price_dollar_rl','geram18','sekee'], items = d.groups.flatMap(g=>g.items).filter(i=>pick.includes(i.key)&&i.price!=null);
+    if (!items.length) return;
+    view.insertAdjacentHTML('afterbegin', `<div class="card" style="margin-bottom:12px;cursor:pointer" data-go="prices"><div class="frow" style="justify-content:space-between;margin-bottom:4px"><b>💱 قیمت لحظه‌ای</b><span class="lbl">همه ›</span></div>${items.map(i=>`<div class="frow" style="justify-content:space-between"><span>${esc(i.label)}</span><span><b>${fmtPrice(i.price,i.unit)}</b> ${chgBadge(i)}</span></div>`).join('')}</div>`);
+  } catch (e) { /* قیمت اختیاری است؛ خانه نباید خراب شود */ }
+};
+
+/* ---------- ثبت صفحات ---------- */
+Object.assign(LOADERS, {prices:loadPrices, chats:loadChats, chat:loadChat, search:loadSearch, automation:loadAutomation, monitor:loadMonitor, analytics:loadAnalytics, notifs:loadNotifs, backup:loadBackup2, prefs:loadPrefs});
+
+/* ---------- رویدادهای صفحات جدید ---------- */
+document.addEventListener('click', guard(async e => {
+  const t=e.target, c=s=>t.closest(s); let el;
+  // چت‌ها
+  if ((el=c('[data-chk]'))) { chKind=el.dataset.chk; return loadChats(); }
+  if (c('#ch-more')) return fetchChats(true);
+  if ((el=c('[data-chat]'))) return openChat(Number(el.dataset.chat), el.dataset.title);
+  if ((el=c('[data-mf]'))) { msgFilter=el.dataset.mf; document.querySelectorAll('[data-mf]').forEach(b=>b.classList.toggle('on',b===el)); return fetchMsgs(false); }
+  if (c('#m-older')) return fetchMsgs(true);
+  if ((el=c('.msgrow[data-mid]'))) return msgSheet(Number(el.dataset.mid));
+  if (c('#m-fav')) { const on=!curChat.fav; await api(`/api/chats/${curChat.id}/meta`,'POST',{fav:on}); curChat.fav=on; $('#m-fav').textContent=on?'⭐':'☆'; return toast(on?'به موردعلاقه‌ها اضافه شد':'از موردعلاقه‌ها برداشته شد'); }
+  if (c('#m-meta')) return openSheet(`<h3>🏷 برچسب و یادداشت</h3><div class="form"><input class="input" id="mm-label" maxlength="40" placeholder="برچسب (مثلاً کار)" value="${esc(curChat.label||'')}"><textarea class="input" id="mm-note" maxlength="500" placeholder="یادداشت درباره‌ی این چت">${esc(curChat.note||'')}</textarea><button class="btn" id="mm-save">ذخیره</button></div>`);
+  if (c('#mm-save')) { const label=$('#mm-label').value, note=$('#mm-note').value; await api(`/api/chats/${curChat.id}/meta`,'POST',{label,note}); curChat.label=label; curChat.note=note; closeSheet(); return toast('ذخیره شد ✓'); }
+  if (c('#m-send')) { const inp=$('#m-in'), text=inp.value.trim(); if(!text) return; const b=$('#m-send'); b.disabled=true; try { await api(`/api/chats/${curChat.id}/messages`,'POST',{text,reply_to:replyTo||undefined}); inp.value=''; replyTo=null; $('#m-reply').innerHTML=''; haptic(); await fetchMsgs(false); } finally { b.disabled=false; } return; }
+  if ((el=c('[data-ma]'))) {
+    const mid=Number(el.dataset.mid), m=msgItems.find(x=>x.id===mid), a=el.dataset.ma, base=`/api/chats/${curChat.id}/messages/${mid}`;
+    if (a==='copy') { closeSheet(); return copy(m.text||'', 'کپی شد'); }
+    if (a==='reply') { closeSheet(); replyTo=mid; $('#m-reply').innerHTML=`<div class="note">↩️ پاسخ به پیام ${fa(mid)} — <button class="btn sm ghost" id="m-reply-x">لغو</button></div>`; return $('#m-in').focus(); }
+    if (a==='edit') return openSheet(`<h3>✏️ ویرایش پیام</h3><textarea class="input" id="me-text" maxlength="4000">${esc(m.text)}</textarea><button class="btn" id="me-save" data-mid="${mid}">ذخیره</button>`);
+    if (a==='pin') { await api(base+'/pin','POST',{pin:!m.pinned}); closeSheet(); toast(m.pinned?'پین برداشته شد':'پین شد ✓'); return fetchMsgs(false); }
+    if (a==='fwd') { closeSheet(); const to=await pickChat('any'); await api(base+'/forward','POST',{to:to.id}); haptic(); return toast('فوروارد شد ✓'); }
+    if (a==='del') { closeSheet(); if (await confirmBox('این پیام برای همه حذف شود؟ قابل‌بازگشت نیست.')) { await api(base,'DELETE'); haptic(); toast('حذف شد'); return fetchMsgs(false); } return; }
+  }
+  if (c('#m-reply-x')) { replyTo=null; $('#m-reply').innerHTML=''; return; }
+  if (c('#me-save')) { const mid=c('#me-save').dataset.mid; await api(`/api/chats/${curChat.id}/messages/${mid}`,'PUT',{text:$('#me-text').value}); closeSheet(); toast('ویرایش شد ✓'); return fetchMsgs(false); }
+  // جستجو
+  if ((el=c('[data-srt]'))) { srType=el.dataset.srt; return loadSearch(); }
+  if ((el=c('[data-srmore]'))) return runSearch(el.dataset.srmore);
+  // اتوماسیون
+  if (c('#au-new')) return ruleSheet(null);
+  if ((el=c('[data-au-edit]'))) return ruleSheet(autoRules.find(r=>r.id==el.dataset.auEdit));
+  if ((el=c('[data-au-del]'))) { if(await confirmBox('این قانون حذف شود؟')){ await api('/api/automation/'+el.dataset.auDel,'DELETE'); haptic(); return loadAutomation(); } return; }
+  if (c('#ru-cancel')) return closeSheet();
+  if (c('#ru-save')) { const id=c('#ru-save').dataset.id, body={name:$('#ru-name').value,event_type:$('#ru-ev').value,condition:$('#ru-cond').value,action_type:$('#ru-ac').value,action_value:$('#ru-val').value}; await api(id?'/api/automation/'+id:'/api/automation', id?'PUT':'POST', body); closeSheet(); haptic(); toast('ذخیره شد ✓'); return loadAutomation(); }
+  // پایش / تحلیل / اعلان
+  if ((el=c('[data-ml]'))) { monLevel=el.dataset.ml; clearInterval(window._pt); return loadMonitor(); }
+  if ((el=c('[data-and]'))) { anDays=+el.dataset.and; return loadAnalytics(); }
+  if ((el=c('[data-nr-del]'))) { if(await confirmBox('این قانون اعلان حذف شود؟')){ await api('/api/notify-rules/'+el.dataset.nrDel,'DELETE'); return loadNotifs(); } return; }
+  // بکاپ
+  if (c('#bk-dl')) { await downloadJSON('/api/backup/download','selfbot_config_backup.json'); return toast('دانلود شروع شد'); }
+  if ((el=c('[data-bk-ver]'))) { const r=await api(`/api/backup/${el.dataset.bkVer}/verify`); return openSheet(`<h3>🔍 نتیجه‌ی بررسی</h3>${vReport(r)}`); }
+  if ((el=c('[data-bk-del]'))) { if(await confirmBox('این فایل بکاپ از Saved Messages حذف شود؟')){ await api('/api/backup/'+el.dataset.bkDel,'DELETE'); haptic(); return loadBackup2(); } return; }
+  if ((el=c('[data-bk-res]'))) { const id=el.dataset.bkRes; const r=await api(`/api/backup/${id}/verify`); if(!r.ok) return openSheet(`<h3>⛔ بکاپ نامعتبر</h3>${vReport(r)}`); return openSheet(`<h3>♻️ بازیابی بکاپ</h3>${vReport(r)}<div class="note err">تنظیمات فعلی با محتوای این بکاپ جایگزین می‌شود. پیش از آن یک نسخه‌ی ایمنی به Saved Messages فرستاده می‌شود. برای ادامه عبارت <b>RESTORE</b> را بنویس.</div><input class="input ltr" id="rs-conf" placeholder="RESTORE" autocomplete="off"><button class="btn danger" id="rs-go" data-id="${id}">بازیابی</button>`); }
+  if (c('#rs-go')) { if ($('#rs-conf').value.trim()!=='RESTORE') return toast('عبارت تأیید درست نیست'); const r=await api(`/api/backup/${c('#rs-go').dataset.id}/restore`,'POST',{confirm:'RESTORE'}); closeSheet(); haptic(); return toast('بازیابی شد: '+(r.applied||[]).length+' بخش'); }
+  // ظاهر / AI
+  if ((el=c('[data-th]'))) { setTheme(el.dataset.th); return loadPrefs(); }
+  if (c('#ai-test')) { const o=$('#ai-test-out'); o.textContent='در حال تست…'; const r=await api('/api/ai/test','POST',{}); o.textContent=r.ok?`✅ متصل · ${fa(r.latency_ms)} میلی‌ثانیه`:`❌ ${r.detail||r.error}`; return; }
+  if (c('#ai2-new')) { const n={id:uid(),title:'گفتگوی جدید',msgs:[],updated:Date.now()}; convs.unshift(n); convId=n.id; saveConvs(); return drawAI2(); }
+  if ((el=c('[data-conv]'))) { convId=el.dataset.conv; return drawAI2(); }
+  if (c('#ai2-send')) return sendAI2(false);
+  if (c('#ai2-cfg')) return aiCfgSheet();
+  if (c('#ai2-more')) return openSheet(`<h3>مدیریت گفتگو</h3><div class="grid"><button class="row" id="cv-retry">🔁 تلاش دوباره (آخرین پرسش)</button><button class="row" id="cv-undo">↩️ حذف آخرین پیام‌ها</button><button class="row" id="cv-rename">✏️ تغییر نام</button><button class="row" id="cv-compress">🗜 فشرده‌سازی (خلاصه‌ی گفتگو)</button><button class="row" id="cv-clear">🧹 پاک‌کردن پیام‌ها</button><button class="row" id="cv-del" style="color:var(--bad)">🗑 حذف گفتگو</button></div>`);
+  if (c('#cv-retry')) { closeSheet(); return sendAI2(true); }
+  if (c('#cv-undo')) { const cv=curConv(); if(cv.msgs.length){ cv.msgs.pop(); if(cv.msgs.length&&cv.msgs[cv.msgs.length-1].role==='user') cv.msgs.pop(); } saveConvs(); closeSheet(); return drawAI2(); }
+  if (c('#cv-rename')) return openSheet(`<h3>نام گفتگو</h3><input class="input" id="cv-name" maxlength="40" value="${esc(curConv().title)}"><button class="btn" id="cv-name-ok">ذخیره</button>`);
+  if (c('#cv-name-ok')) { const n=$('#cv-name').value.trim(); if(n) curConv().title=n; saveConvs(); closeSheet(); return drawAI2(); }
+  if (c('#cv-compress')) { closeSheet(); const cv=curConv(); if(cv.msgs.length<4) return toast('گفتگو هنوز کوتاه است'); aiBusy2=true; toast('در حال خلاصه‌سازی…'); try { const r=await api('/api/ai/chat','POST',{system:'گفتگوی زیر را در حداکثر ۱۲۰ کلمه به فارسی خلاصه کن؛ نکات، تصمیم‌ها و اطلاعات کلیدی حفظ شود.',messages:[{role:'user',content:cv.msgs.map(m=>(m.role==='user'?'کاربر: ':'دستیار: ')+m.content).join('\n').slice(0,5500)}],max_tokens:300}); cv.msgs=[{role:'user',content:'خلاصه‌ی گفتگوی قبلی ما:'},{role:'assistant',content:r.reply}]; saveConvs(); toast('فشرده شد ✓'); } finally { aiBusy2=false; } return drawAI2(); }
+  if (c('#cv-clear')) { curConv().msgs=[]; saveConvs(); closeSheet(); return drawAI2(); }
+  if (c('#cv-del')) { closeSheet(); if(await confirmBox('این گفتگو حذف شود؟')){ convs=convs.filter(x=>x.id!==convId); if(!convs.length) convs=[{id:uid(),title:'گفتگوی جدید',msgs:[],updated:Date.now()}]; convId=convs[0].id; saveConvs(); drawAI2(); } return; }
+  if (c('#cf-save')) { const m=$('#cf-model'); aiCfg={model:m?m.value||undefined:undefined,temperature:$('#cf-t').dataset.set==='1'?+$('#cf-t').value:aiCfg.temperature,max_tokens:+$('#cf-mt').value||undefined,system:$('#cf-sys').value.trim()||undefined}; lsSet('sb_aicfg',aiCfg); closeSheet(); return toast('تنظیمات ذخیره شد ✓'); }
+  if (c('#cf-reset')) { aiCfg={}; lsSet('sb_aicfg',aiCfg); closeSheet(); return toast('بازنشانی شد'); }
+}));
+document.addEventListener('input', e => {
+  const id=e.target.id;
+  if (id==='ch-q') { chQ=e.target.value; debChats(); }
+  if (id==='m-q') { msgQ=e.target.value.trim(); debMsgs(); }
+  if (id==='sr-q') { srQ=e.target.value; debSearch(); }
+  if (id==='mon-q') { monQ=e.target.value; debMon(); }
+  if (id==='ai2-q') { convQ=e.target.value; debConv(); }
+  if (id==='cf-t') { e.target.dataset.set='1'; $('#cf-t-v').textContent=e.target.value; }
+});
+const debChats = debounce(async()=>{ await fetchChats(false); });
+const debMsgs = debounce(()=>fetchMsgs(false));
+const debSearch = debounce(()=>runSearch());
+const debMon = debounce(()=>refreshMonitor());
+const debConv = debounce(()=>{ drawAI2(); const x=$('#ai2-q'); if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);} });
+document.addEventListener('change', guard(async e => {
+  if (e.target.id==='bk-file' && e.target.files[0]) {
+    const f=e.target.files[0]; if (f.size>5*1024*1024) return toast('فایل بیش از ۵ مگابایت است');
+    const r = await fetch('/api/backup/verify', {method:'POST', headers:{'X-Init-Data':(tg&&tg.initData)||'','Content-Type':'application/json'}, body: await f.text()});
+    const j = await r.json(); $('#bk-vout').innerHTML = r.ok ? vReport(j) : `<div class="note err">${esc(ERR[j.error]||'خطا در بررسی')}</div>`;
+  }
+}));
+document.addEventListener('keydown', e => {
+  if (e.target.id==='ai2-in' && e.key==='Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendAI2(false); }
+  if (e.target.id==='m-in' && e.key==='Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); $('#m-send').click(); }
+});
+
+/* ================= رویدادها ================= */
+document.addEventListener('click', guard(async e => {
+  const t=e.target, c=s=>t.closest(s);
+  let el;
+  if ((el=c('[data-tdone]'))) { await api(`/api/tasks/${el.dataset.tdone}/done`,'POST',{done:el.dataset.v==='1'}); haptic(); return loadTasks(); }
+  if ((el=c('[data-tdel]')))  { if(await confirmBox('این کار حذف شود؟')){ await api('/api/tasks/'+el.dataset.tdel,'DELETE'); loadTasks(); } return; }
+  if (c('#t-prio')) { taskPrio=!taskPrio; c('#t-prio').classList.toggle('on',taskPrio); return; }
+  if (c('#t-add')) return addTask();
+  if (c('#ai-send')) return sendAI();
+  if (c('#ai-clear')) { chat=[]; saveChat(); return drawChat(); }
+  if ((el=c('.msg[data-copy="1"]'))) return copy(el.textContent);
+  if ((el=c('[data-star]'))) { const k=el.dataset.star; favs.has(k)?favs.delete(k):favs.add(k); saveFavs(); haptic(); return drawCmds(); }
+  if ((el=c('.cmd'))) return copy(el.dataset.cmd,'کپی شد: '+el.dataset.cmd);
+  if ((el=c('[data-g]'))) { activeGroup=el.dataset.g; return drawCmds(); }
+  if ((el=c('[data-note]'))) return noteSheet(el.dataset.note);
+  if (c('#note-new')) return noteSheet(null);
+  if (c('#n-save')) { const key=$('#n-key').value, text=$('#n-text').value; await api('/api/notes','POST',{key,text}); closeSheet(); haptic(); toast('ذخیره شد ✓'); return loadNotes(); }
+  if (c('#n-copy')) return copy($('#n-text').value);
+  if (c('#n-del')) { if(await confirmBox('این یادداشت حذف شود؟')){ await api('/api/notes/'+encodeURIComponent($('#n-key').value),'DELETE'); closeSheet(); loadNotes(); } return; }
+  if ((el=c('[data-rq]'))) { const v=el.dataset.rq; const d=new Date(); if(v==='tom'){d.setDate(d.getDate()+1);d.setHours(9,0,0,0);} else d.setMinutes(d.getMinutes()+Number(v)); $('#r-when').value=toLocalInput(d); return; }
+  if (c('#r-add')) return addReminder();
+  if ((el=c('[data-rdel]'))) { if(await confirmBox('این مورد حذف شود؟')){ await api('/api/reminders/'+el.dataset.rdel,'DELETE'); loadReminders(); } return; }
+  if ((el=c('[data-sw]'))) { const on=!el.classList.contains('on'); el.classList.toggle('on',on); try{ const r=await api('/api/settings','POST',{key:el.dataset.sw,enabled:on}); el.classList.toggle('on',r.enabled); haptic(); }catch(err){ el.classList.toggle('on',!on); throw err; } return; }
+  if ((el=c('[data-adel]'))) { if(await confirmBox('این هشدار حذف شود؟')){ await api('/api/alerts/'+el.dataset.adel,'DELETE'); loadAlerts(); } return; }
+  if (c('#st-refresh')) return loadStatus();
+  if (c('#pw-go')) { $('#pw-out').textContent=genPass(+$('#pw-len').value,$('#pw-d').checked,$('#pw-s').checked); return; }
+  if (c('#b-enc')) { try{$('#b-out').textContent=b64e($('#b-in').value);}catch(_){toast('ورودی نامعتبر');} return; }
+  if (c('#b-dec')) { try{$('#b-out').textContent=b64d($('#b-in').value);}catch(_){toast('Base64 نامعتبر است');} return; }
+  if (c('#date-go')) {
+    const n=id=>parseInt($(id).value,10); const out=$('#date-out'); let h='';
+    if(n('#j-y')&&n('#j-m')&&n('#j-d')){const [y,m,d]=j2g(n('#j-y'),n('#j-m'),n('#j-d'));h+=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+    if(n('#g-y')&&n('#g-m')&&n('#g-d')){const [y,m,d]=g2j(n('#g-y'),n('#g-m'),n('#g-d'));h+=(h?'\n':'')+`${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`;}
+    out.style.whiteSpace='pre'; out.textContent=h||'اعداد را وارد کن'; return;
+  }
+  if ((el=c('[data-tog]'))) { const on=!el.classList.contains('on'); const body=el.dataset.kv?{key:el.dataset.k,enabled:on}:{[el.dataset.k]:on};
+    el.classList.toggle('on',on); try{ await api(el.dataset.tog,'POST',body); haptic(); reload(); }catch(err){ el.classList.toggle('on',!on); throw err; } return; }
+  if (c('#cc-src')) { ccKeepFields(); const r=await ccPick('src'); if(r){ CC.src=r.src; CC.folder=r.folder!=null?r.folder:null; CC.folderName=r.folderName||''; } return loadCopych(); }
+  if (c('#cc-dst')) { ccKeepFields(); const r=await ccPick('dst'); if(r){ CC.dst=r.dst; } return loadCopych(); }
+  if ((el=c('[data-ccp]'))) { const id=Number(el.dataset.ccp), it={id,title:el.dataset.t};
+    if(ccPickMode==='dst'){ const cb=ccPickCb; ccPickCb=null; closeSheet(); if(cb) cb({dst:it}); return; }
+    ccPickSel.has(id)?ccPickSel.delete(id):ccPickSel.set(id,it); if(window._ccpRun) window._ccpRun(); return; }
+  if (c('#ccp-ok')) { const cb=ccPickCb; ccPickCb=null; closeSheet(); if(cb) cb({src:[...ccPickSel.values()], folder:null}); return; }
+  if (c('#ccp-folder')) return ccFolderPick();
+  if ((el=c('[data-ccf]'))) { const cb=ccPickCb; ccPickCb=null; closeSheet(); if(cb) cb({src:[], folder:Number(el.dataset.ccf), folderName:el.dataset.t}); return; }
+  if ((el=c('[data-ccopt]'))) { ccKeepFields(); const k=el.dataset.ccopt; CC[k]=!CC[k]; el.classList.toggle('on',CC[k]); return; }
+  if (c('#cc-start')) return ccStart();
+  if ((el=c('[data-ccstop]'))) { await api(`/api/channelcopy/${el.dataset.ccstop}/stop`,'POST',{}); haptic(); toast('بعد از دسته‌ی جاری متوقف می‌شود ⏸'); return ccRefresh(); }
+  if ((el=c('[data-ccres]'))) { const r=await api(`/api/channelcopy/${el.dataset.ccres}/resume`,'POST',{}); haptic(); toast(r.message||'ادامه پیدا کرد ▶️'); return ccRefresh(); }
+  if ((el=c('[data-snm]'))) { SN_CFG.mode=el.dataset.snm; snLS.set('sn_cfg',SN_CFG); return snSetup(); }
+  if ((el=c('[data-snopt]'))) { const k=el.dataset.snopt; SN_CFG[k]=!SN_CFG[k]; snLS.set('sn_cfg',SN_CFG); el.classList.toggle('on',SN_CFG[k]); return; }
+  if (c('#sn-start')||c('#sn-again')) return snNew();
+  if (c('#sn-resume')) { const sv=snLS.get('sn_save'); return sv?snBegin(sv):snNew(); }
+  if (c('#sn-roll')||c('[data-snroll]')) { if(SN&&!SN.players[SN.turn].bot) return snRoll(); return; }
+  if (c('#sn-quit')||c('#sn-menu')) return snSetup();
+  if ((el=c('[data-fun]'))) return funOpen(el.dataset.fun);
+  if (c('#fn-back')) return loadFun();
+  if (c('#fn-go')) return funPlay();
+  if ((el=c('[data-fnrps]'))) return funPlay({choice:el.dataset.fnrps});
+  if ((el=c('[data-fnq]'))) return funQuizAnswer(+el.dataset.fnq);
+  if (c('#fn-gb')) return funGuess();
+  if (c('#fn-gnew')) { funGuessStart(); return; }
+  if (c('#fn-send')) { if(!FUN.last) return; const r=await pickChat('any'); await api('/api/send','POST',{chat_id:r.id,text:FUN.last}); haptic(); return toast('ارسال شد ✓'); }
+  if ((el=c('[data-del]'))) { if(await confirmBox('حذف شود؟')){ await api(el.dataset.del,'DELETE'); haptic(); reload(); } return; }
+  if ((el=c('[data-pk-id]'))) { const r=pickCb; pickCb=null; closeSheet(); if(r) r({id:Number(el.dataset.pkId),title:el.dataset.pkTitle}); return; }
+  if (c('#ap-save')) { await api('/api/autopost','POST',{interval_minutes:+$('#ap-int').value,text:$('#ap-text').value}); haptic(); toast('ذخیره شد ✓'); return reload(); }
+  if (c('#ap-add')) { const r=await pickChat('chat'); await api('/api/autopost/chats','POST',{chat_id:r.id,title:r.title}); return reload(); }
+  if (c('#ap-now')) { await api('/api/autopost/now','POST',{}); haptic(); return toast('ارسال فوری در صف قرار گرفت ⏩'); }
+  if (c('#as-save')) { await api('/api/assistant','POST',{mode:$('#as-mode').value,delay:+$('#as-delay').value,text:$('#as-text').value}); haptic(); toast('ذخیره شد ✓'); return reload(); }
+  if (c('#aw-add')) { await api('/api/assistant/windows','POST',{label:$('#aw-label').value,start:t2m($('#aw-from').value),end:t2m($('#aw-to').value)}); haptic(); return reload(); }
+  if (c('#dg-save')) { const [h,m]=$('#dg-time').value.split(':'); await api('/api/digest','POST',{hour:+h,minute:+m,mode:$('#dg-mode').value}); haptic(); toast('ذخیره شد ✓'); return reload(); }
+  if (c('#dg-add')) { const r=await pickChat('any'); await api('/api/digest/chats','POST',{chat_id:r.id,title:r.title}); return reload(); }
+  if ((el=c('[data-fontst]'))) { await api('/api/font','POST',{style:el.dataset.fontst}); haptic(); return reload(); }
+  if ((el=c('[data-clkst]'))) { await api('/api/clock','POST',{style:el.dataset.clkst}); haptic(); return reload(); }
+  if (c('#ck-save')) { await api('/api/clock','POST',{base_name:$('#ck-name').value}); haptic(); toast('ذخیره شد ✓'); return reload(); }
+  if ((el=c('[data-guard-open]'))) { guardChat={id:Number(el.dataset.guardOpen),title:el.dataset.t}; return reload(); }
+  if (c('#gd-back')) { guardChat=null; return reload(); }
+  if (c('#gd-wsave')) { await api(`/api/guard/${guardChat.id}/welcome`,'POST',{text:$('#gd-wtext').value}); haptic(); return toast('ذخیره شد ✓'); }
+  if (c('#gw-add')) { await api(`/api/guard/${guardChat.id}/words`,'POST',{word:$('#gw-word').value,action:$('#gw-act').value}); haptic(); return reload(); }
+  if (c('#tk-add')) { const r=await pickChat('chat'); await api('/api/tracker/chats','POST',{chat_id:r.id,title:r.title}); return reload(); }
+  if (c('#bk-send')) { await api('/api/backup/send','POST',{}); haptic(); return toast('بکاپ به Saved Messages ارسال شد ✓'); }
+  if (c('#sd-pick')) { sendTarget=await pickChat('any'); const t=$('#sd-text').value; loadSend(); $('#sd-text').value=t; return; }
+  if (c('#sd-now')) { if(!sendTarget) return toast('گیرنده را انتخاب کن'); const text=$('#sd-text').value.trim(); if(!text) return toast('متن را بنویس');
+    if(!(await confirmBox('ارسال به «'+sendTarget.title+'»؟'))) return; await api('/api/send','POST',{chat_id:sendTarget.id,text}); haptic(); toast('ارسال شد ✓'); $('#sd-text').value=''; return; }
+  if (c('#sd-sched')) { if(!sendTarget) return toast('گیرنده را انتخاب کن'); const text=$('#sd-text').value.trim(), w=$('#sd-when').value; if(!text||!w) return toast('متن و زمان را مشخص کن');
+    await api('/api/reminders','POST',{text,run_at:toISO(w),chat_id:sendTarget.id}); haptic(); toast('زمان‌بندی شد ✓'); $('#sd-text').value=''; return; }
+  if ((el=c('[data-rcm]'))) { recMode=el.dataset.rcm; return loadRecurring(); }
+  if (c('#rc-pick')) { recTarget=await pickChat('any'); return loadRecurring(); }
+  if (c('#rc-add')) { const text=$('#rc-text').value.trim(); if(!text) return toast('متن را بنویس');
+    const body={text,chat_id:recTarget?recTarget.id:undefined}; if(recMode==='every') body.every_minutes=+$('#rc-min').value; else body.daily=$('#rc-daily').value;
+    await api('/api/recurring','POST',body); haptic(); toast('اضافه شد ✓'); recTarget=null; return loadRecurring(); }
+  if ((el=c('[data-ract]'))) { await api(`/api/recurring/${el.dataset.ract}/active`,'POST',{active:el.dataset.v==='1'}); haptic(); return loadRecurring(); }
+  if (c('#al-new')) return alertSheet();
+  if ((el=c('[data-aldir]'))) { alDir=el.dataset.aldir; document.querySelectorAll('[data-aldir]').forEach(b=>b.classList.toggle('on',b===el)); return; }
+  if (c('#al-save')) { const t=$('#al-target').value.trim(); if(!t) return toast('قیمت هدف را وارد کن');
+    await api('/api/alerts','POST',{item_key:$('#al-item').value,direction:alDir,target:t}); closeSheet(); haptic(); toast('هشدار ثبت شد ✓'); return loadAlerts(); }
+  if (c('#wn-save')) { await api('/api/warns/'+guardChat.id,'POST',{warn_limit:+$('#wn-limit').value,action:$('#wn-act').value,mute_minutes:+$('#wn-mute').value,reset_days:+$('#wn-reset').value}); haptic(); toast('ذخیره شد ✓'); return reload(); }
+  if ((el=c('[data-wclear]'))) { await api(`/api/warns/${guardChat.id}/clear`,'POST',{user_id:+el.dataset.wclear}); haptic(); return reload(); }
+  if (c('#mem-add')) { await api('/api/memory','POST',{category:$('#mem-cat').value,key:$('#mem-key').value,value:$('#mem-val').value}); haptic(); toast('ذخیره شد ✓'); return loadMemory(); }
+  if ((el=c('[data-plrl]'))) { const r=await api(`/api/plugins/${encodeURIComponent(el.dataset.plrl)}/reload`,'POST',{}); haptic(); return toast(r.ok?'پلاگین دوباره بارگذاری شد ✓':'بارگذاری ناموفق بود'); }
+  if ((el=c('.out[data-copy]')) && el.textContent) return copy(el.textContent);
+}));
+document.addEventListener('input', guard(async e => {
+  const id=e.target.id;
+  if (id==='q') { query=e.target.value; drawCmds(); }
+  if (id==='mem-q') { memQ=e.target.value; clearTimeout(window._mt); window._mt=setTimeout(async()=>{ await loadMemory(); const x=$('#mem-q'); if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length);} },350); }
+  if (id==='pw-len') { $('#pw-len-v').textContent=e.target.value; $('#pw-out').textContent=genPass(+e.target.value,$('#pw-d').checked,$('#pw-s').checked); }
+  if (id==='c-in') { const v=e.target.value; $('#c-out').textContent=`${fa(v.length)} نویسه · ${fa(v.trim()?v.trim().split(/\s+/).length:0)} کلمه · ${fa(v?v.split('\n').length:0)} خط`; }
+  if (id==='h-in') { const data=new TextEncoder().encode(e.target.value); for(const [id2,alg] of [['h-1','SHA-1'],['h-256','SHA-256'],['h-512','SHA-512']]) $('#'+id2).textContent=e.target.value?hex(await crypto.subtle.digest(alg,data)):''; }
+}));
+document.addEventListener('keydown', e => {
+  if (e.target.id==='ai-in' && e.key==='Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendAI(); }
+  if (e.target.id==='t-text' && e.key==='Enter') addTask();
+});
+
+buildSidebar(); applyTheme(themePref());
+try { if (localStorage.getItem('sb_sb')==='1') $('#app').classList.add('collapsed'); } catch (e) {}
+refreshNotifs(); setInterval(() => { if (!document.hidden) refreshNotifs(); }, 120000);
+go('home');
+})();
+</script>
+</body>
+</html>
