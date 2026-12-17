@@ -712,9 +712,12 @@ async function loadGuard(){
 async function loadTracker(){
   let d; try{ d=await api('/api/tracker'); }catch(e){ return showErr(e); }
   view.innerHTML=`${rowSw('🕵️ ردیاب فعال','/api/settings','message_tracker_enabled',d.enabled,1)}
-    <div class="note" style="margin:10px 0">پیام‌های ویرایش/حذف‌شده در چت‌ها، به کانال‌های مقصدِ زیر گزارش می‌شوند.</div>
+    <div class="note" style="margin:10px 0">پیام‌های ویرایش/حذف‌شده به کانال‌های مقصدِ زیر گزارش می‌شوند. هر پیام ۴۸ ساعت در دیتابیس نگه داشته می‌شود.</div>
     <div class="sec"><span>کانال‌های مقصد (${fa(d.channels.length)})</span><button class="chip" id="tk-add">＋ افزودن</button></div>
-    ${d.channels.length?d.channels.map(c=>chatRow(c,'/api/tracker/chats/'+c.id)).join(''):'<div class="empty">مقصدی انتخاب نشده</div>'}`;
+    ${d.channels.length?d.channels.map(c=>chatRow(c,'/api/tracker/chats/'+c.id)).join(''):'<div class="empty">مقصدی انتخاب نشده</div>'}
+    <div class="sec"><span>کانال آرشیو رسانه</span><button class="chip" id="tk-arc">${d.archive?'تغییر':'＋ انتخاب'}</button></div>
+    ${d.archive?chatRow(d.archive,'/api/tracker/archive'):'<div class="empty">خاموش</div>'}
+    <div class="note" style="margin-top:10px">رسانه‌های دریافتی بدون دانلود به این کانال فوروارد می‌شوند. یک کانال خصوصیِ جدا انتخاب کن؛ فایل‌هایش خودکار پاک نمی‌شوند.</div>`;
 }
 
 /* ---------- بکاپ ---------- */
@@ -1687,6 +1690,7 @@ document.addEventListener('click', guard(async e => {
   if (c('#gd-back')) { guardChat=null; return reload(); }
   if (c('#gd-wsave')) { await api(`/api/guard/${guardChat.id}/welcome`,'POST',{text:$('#gd-wtext').value}); haptic(); return toast('ذخیره شد ✓'); }
   if (c('#gw-add')) { await api(`/api/guard/${guardChat.id}/words`,'POST',{word:$('#gw-word').value,action:$('#gw-act').value}); haptic(); return reload(); }
+  if (c('#tk-arc')) { const r=await pickChat('chat'); await api('/api/tracker/archive','POST',{chat_id:r.id}); return reload(); }
   if (c('#tk-add')) { const r=await pickChat('chat'); await api('/api/tracker/chats','POST',{chat_id:r.id,title:r.title}); return reload(); }
   if (c('#bk-send')) { await api('/api/backup/send','POST',{}); haptic(); return toast('بکاپ به Saved Messages ارسال شد ✓'); }
   if (c('#sd-pick')) { sendTarget=await pickChat('any'); const t=$('#sd-text').value; loadSend(); $('#sd-text').value=t; return; }

@@ -466,18 +466,28 @@ async def guard_word_del(request: web.Request) -> web.Response:
 # ---------------------------------------------------------------------------
 # ردیابِ ویرایش/حذف پیام
 # ---------------------------------------------------------------------------
-def _tracker_json() -> Dict[str, Any]:
+async def _tracker_json() -> Dict[str, Any]:
     from .storage.message_tracker_store import message_tracker_state as st
     from .storage.settings_toggles import toggles
 
+    archive = None
+    if st["archive"]:
+        title = str(st["archive"])
+        try:
+            title = getattr(await runtime.client.get_entity(st["archive"]), "title", None) or title
+        except Exception:
+            logger.warning("عنوانِ کانالِ آرشیو خونده نشد", exc_info=True)
+        archive = {"id": st["archive"], "title": title}
+
     return {
+        "archive": archive,
         "enabled": bool(toggles["message_tracker_enabled"]),
         "channels": [{"id": int(k), "title": v} for k, v in st["channels"].items()],
     }
 
 
 async def tracker_get(request: web.Request) -> web.Response:
-    return web.json_response(_tracker_json())
+    return web.json_response(await _tracker_json())
 
 
 async def tracker_add(request: web.Request) -> web.Response:
@@ -489,14 +499,35 @@ async def tracker_add(request: web.Request) -> web.Response:
     except (TypeError, ValueError):
         return _bad("invalid_chat")
     await add_tracker_channel(cid, _clean_title(data.get("title"), cid))
-    return web.json_response(_tracker_json())
+    return web.json_response(await _tracker_json())
+
+
+async def tracker_archive_set(request: web.Request) -> web.Response:
+    from .storage.message_tracker_store import set_archive_channel
+
+    data = await _body(request)
+    try:
+        cid = int(data.get("chat_id"))
+    except (TypeError, ValueError):
+        return _bad("invalid_chat")
+    if cid >= 0:  # رسانه‌ها هیچ‌وقت نباید به پیویِ یک نفر فوروارد بشن
+        return _bad("invalid_chat")
+    await set_archive_channel(cid)
+    return web.json_response(await _tracker_json())
+
+
+async def tracker_archive_del(request: web.Request) -> web.Response:
+    from .storage.message_tracker_store import set_archive_channel
+
+    await set_archive_channel(None)
+    return web.json_response(await _tracker_json())
 
 
 async def tracker_del(request: web.Request) -> web.Response:
     from .storage.message_tracker_store import remove_tracker_channel
 
     await remove_tracker_channel(_chat_id(request))
-    return web.json_response(_tracker_json())
+    return web.json_response(await _tracker_json())
 
 
 # ---------------------------------------------------------------------------
@@ -822,6 +853,8 @@ def register(app: web.Application) -> None:
     r.add_post("/api/guard/{chat_id}/words", guard_word_add)
     r.add_delete("/api/guard/{chat_id}/words", guard_word_del)
     r.add_get("/api/tracker", tracker_get)
+    r.add_post("/api/tracker/archive", tracker_archive_set)
+    r.add_delete("/api/tracker/archive", tracker_archive_del)
     r.add_post("/api/tracker/chats", tracker_add)
     r.add_delete("/api/tracker/chats/{chat_id}", tracker_del)
     r.add_post("/api/backup/send", backup_send)

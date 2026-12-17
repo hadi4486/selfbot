@@ -410,6 +410,8 @@ async def message_tracker_handler(event):
             await set_archive_channel(None)
             return await event.edit("🗑 کانالِ آرشیو خاموش شد")
         chat_id = _resolve_target_chat_id(event, rest)
+        if chat_id >= 0:
+            return await event.edit("❌ آرشیو باید کانال یا گروه باشه، نه پیوی")
         try:
             await client.get_entity(chat_id)
         except Exception as e:
